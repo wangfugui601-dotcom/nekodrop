@@ -79,6 +79,15 @@ impl Preferences {
         }
     }
 }
+#[derive(IntoElement)]
+struct SegPill { group: usize, x: f32, w: f32, still: bool }
+impl RenderOnce for SegPill {
+    fn render(self, win: &mut Window, cx: &mut App) -> impl IntoElement {
+        let x = motion::slide(win, cx, ("seg-pill-x", self.group), self.x, self.still);
+        let w = motion::slide(win, cx, ("seg-pill-w", self.group), self.w, self.still);
+        at(x, 2., w, 24.).shape(Part::Chip, 6.).bg(rgb(TINT))
+    }
+}
 fn segment(
     x: f32,
     y: f32,
@@ -86,17 +95,20 @@ fn segment(
     items: &[String],
     chosen: usize,
     group: usize,
+    still: bool,
     cx: &mut Context<Ui>,
 ) -> Div {
     let mut bar = panel(x, y, widths.iter().sum::<f32>() + 6., 30., 8., skin::DIALOG);
+    // The selected pill slides to its segment instead of jumping.
+    let pill_x = 2. + widths[..chosen.min(widths.len())].iter().sum::<f32>();
+    let pill_w = widths.get(chosen).copied().unwrap_or(0.);
+    bar = bar.child(SegPill { group, x: pill_x, w: pill_w, still });
     let mut left = 2.;
     for (i, (title, size)) in items.iter().zip(widths).enumerate() {
         let selected = chosen == i;
         let row = at(left, 2., *size, 24.)
             .shape(Part::Chip, 6.)
-            .when(selected, |v| {
-                v.bg(rgb(TINT)).font_weight(FontWeight::SEMIBOLD)
-            })
+            .when(selected, |v| v.font_weight(FontWeight::SEMIBOLD))
             .child(center(
                 *size / 2.,
                 12.,
@@ -212,6 +224,7 @@ impl Ui {
                     &IDLE.map(|n| format!("{n}s")),
                     idle,
                     0,
+                    self.still,
                     cx,
                 ));
             }
@@ -280,6 +293,7 @@ impl Ui {
                 &values,
                 chosen,
                 group,
+                self.still,
                 cx,
             ));
         }

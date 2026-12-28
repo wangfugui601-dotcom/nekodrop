@@ -249,7 +249,7 @@ impl Default for Settings {
             receive: "everyone".to_string(),
             device_view: "radar".to_string(),
             accent: "macos".into(),
-            color_mode:"system".into(),
+            color_mode:"light".into(),
             card_radius: None,
             ui_font: String::new(),
             mta_on: false,
@@ -639,7 +639,7 @@ mod tests {
     fn color_mode_is_persisted_independently_of_the_accent(){
         let dir=test_dir("window-mode");
         let repo=SettingsRepository(dir.join("settings.json"));
-        assert_eq!(Settings::default().color_mode,"system");
+        assert_eq!(Settings::default().color_mode,"light");
         for radius in [Some(0u8),Some(20),None] {
             repo.update(&serde_json::json!({"CardRadius":radius})).unwrap();
             assert_eq!(repo.load().unwrap().card_radius,radius);

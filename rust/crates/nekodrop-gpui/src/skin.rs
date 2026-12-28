@@ -474,11 +474,9 @@ fn selected(s: &live::Snapshot) -> &Value {
 }
 fn appearance(s:&live::Snapshot)->(bool,u32){
     // Palette::with_material still honors a fixed-tone theme's own mode.
-    let dark=match s.color_mode.as_str(){
-        "light"=>false,
-        "dark"=>true,
-        _=>s.system.0,
-    };
+    // Drop local-only: light frosted glass unless dark is picked
+    // explicitly; "system" (inherited) also resolves light.
+    let dark=s.color_mode=="dark";
     (dark,s.system.1)
 }
 /// WCAG contrast of the pairs people read most, light and dark.
@@ -1012,7 +1010,7 @@ mod tests {
         let mut s=crate::live::Snapshot::default();
         for dark in [true,false]{
             s.system=(dark,0x778899);
-            for (mode,expected) in [("dark",true),("light",false),("system",dark),("",dark)]{
+            for (mode,expected) in [("dark",true),("light",false),("system",false),("",false)]{
                 s.color_mode=mode.into();
                 assert_eq!(super::native(&s).dark,expected);
                 assert_eq!(super::appearance(&s).1,0x778899);

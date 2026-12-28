@@ -164,7 +164,7 @@ fn click<T: 'static>(
 ) -> Stateful<Div> {
     // Hover only softens opacity; a border here reads as a square tap frame.
     let filled=d.style().background.is_some();
-    let hover=if filled { d.hover(|s|s.opacity(0.96)) }
+    let hover=if filled { d.hover(|s|s.shadow_sm()) }
         else {d.hover(|s|s.opacity(0.8))};
     press(hover,id,cx,f)
 }

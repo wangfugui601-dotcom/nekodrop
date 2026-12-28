@@ -589,8 +589,7 @@ impl Ui {
         let right = width - if skin::mac() { 6. } else { 42. + touch::close_gap() };
         let (glyph, key, next) = match self.state.color_mode.as_str() {
             "dark" => ("\u{e708}", "nav.dark", "light"),
-            "light" => ("\u{e706}", "nav.light", "system"),
-            _ => ("\u{e7f4}", "set.accent.system", "dark"),
+            _ => ("\u{e706}", "nav.light", "dark"),
         };
         // Keep hover feedback inside this title bar. No deferred tooltip
         // entity can outlive the palette or panel it was hovering over.
