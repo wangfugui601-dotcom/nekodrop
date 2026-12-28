@@ -157,7 +157,7 @@ fn pick_path<T: 'static>(
 }
 
 fn click<T: 'static>(
-    d: Div,
+    mut d: Div,
     id: usize,
     cx: &mut Context<T>,
     f: impl Fn(&mut T, &mut Window, &mut Context<T>) + 'static,
