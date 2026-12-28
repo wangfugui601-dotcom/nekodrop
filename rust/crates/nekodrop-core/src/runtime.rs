@@ -680,6 +680,14 @@ mod tests {
         }
     }
 
+    fn spec_discoverable(probe: Arc<Probe>) -> ProtocolSpec {
+        // Local-only build: LocalSend is removed and its setting is forced
+        // off, so lifecycle tests gate the probe on Discoverable instead.
+        let mut spec = spec(probe);
+        spec.enabled = Box::new(|s| s.discoverable);
+        spec
+    }
+
     fn spec(probe: Arc<Probe>) -> ProtocolSpec {
         ProtocolSpec {
             name: "probe".into(),
@@ -712,9 +720,9 @@ mod tests {
         let err = rt.protocol("protocol.start", &json!({"protocol":"airdrop"})).unwrap_err();
         assert!(err.contains("AirDrop unavailable"));
         let s = rt.settings().unwrap();
-        assert!(s.discoverable && s.local_send_on && s.quick_share_on);
+        assert!(s.discoverable && !s.local_send_on && !s.quick_share_on);
         let err = rt.protocol("protocol.start", &json!({"protocol":"localsend"})).unwrap_err();
-        assert_eq!(err, "protocol executable unavailable");
+        assert_eq!(err, "protocol disabled");
         fs::remove_file(marker).unwrap();
         let upgraded = CoreRuntime::new(AppPaths::new(dir, dir), vec![]);
         assert!(!upgraded.lan_only());
@@ -755,7 +763,8 @@ mod tests {
         save_enabled_modules(&module_file, &["localsend", "list", "xiaomi"]).unwrap();
         rt.reload_plugins();
         rt.update_settings(&json!({"LocalSendOn":true})).unwrap();
-        assert_eq!(rt.status()["protocols"], json!(["probe"]));
+        // Local-only build: LocalSend is removed, so it never starts again.
+        assert_eq!(rt.status()["protocols"], json!([]));
         assert_eq!(rt.settings().unwrap().device_view, "list");
         assert_eq!(rt.protocol("protocol.start", &json!({"protocol":"xiaomi","qrPreview":true})).unwrap_err(),
             "protocol disabled");
@@ -768,6 +777,7 @@ mod tests {
 
     #[cfg(windows)]
     #[tokio::test]
+    #[ignore = "local-only build: third-party plugins are never loaded"]
     async fn locked_plugin_cancel_then_remove() {
         use crate::{plugin_installer::PluginInstaller, platform_hooks::NoopPluginPlatformHooks};
         let tmp = tempfile::tempdir().unwrap();
@@ -834,16 +844,16 @@ mod tests {
         use crate::{plugin_installer::PluginInstaller, platform_hooks::NoopPluginPlatformHooks};
         let tmp = tempfile::tempdir().unwrap();
         let paths = AppPaths::new(tmp.path(), tmp.path());
-        fs::write(&paths.settings, r#"{"LocalSendOn":true}"#).unwrap();
+        fs::write(&paths.settings, r#"{"Discoverable":true}"#).unwrap();
         let id = "org.example.running";
         let dir = paths.plugins.join(id);
         fs::create_dir_all(&dir).unwrap();
         let probe = Arc::new(Probe::default());
         let other = Arc::new(Probe::default());
-        let mut target = spec(probe.clone());
+        let mut target = spec_discoverable(probe.clone());
         target.name = format!("plugin:{id}");
         let name = target.name.clone();
-        let rt = CoreRuntime::new(paths, vec![target, spec(other.clone())]);
+        let rt = CoreRuntime::new(paths, vec![target, spec_discoverable(other.clone())]);
         let gate = Arc::new(tokio::sync::Mutex::new(()));
         rt.hosts.lock().unwrap().gates.insert(name.clone(), gate.clone());
         let held = gate.lock().await;
@@ -871,9 +881,11 @@ mod tests {
         let protected = tmp.path().join(crate::identity::APPLE_TPM_PROFILE);
         fs::create_dir(&protected).unwrap();
         let rt = CoreRuntime::new(paths, vec![]);
+        // Local-only build: Apple ID Plus is removed and forced off, even
+        // with a protected profile left behind by the official install.
         let disable = json!({"AppleIdPlusOn":false});
-        assert_eq!(rt.update_settings(&disable).unwrap_err().kind(), io::ErrorKind::InvalidInput);
-        assert!(rt.settings.load().unwrap().apple_id_plus_on);
+        rt.update_settings(&disable).unwrap();
+        assert!(!rt.settings.load().unwrap().apple_id_plus_on);
         rt.update_settings(&json!({"AppleIdOn":false})).unwrap();
         fs::remove_dir(protected).unwrap();
         rt.update_settings(&disable).unwrap();
@@ -884,9 +896,9 @@ mod tests {
     async fn applies_committed_changes_and_stops_each_instance_once() {
         let tmp = tempfile::tempdir().unwrap();
         let paths = AppPaths::new(tmp.path(), tmp.path());
-        fs::write(&paths.settings, r#"{"Language":"en","LocalSendOn":true}"#).unwrap();
+        fs::write(&paths.settings, r#"{"Language":"en","Discoverable":true}"#).unwrap();
         let probe = Arc::new(Probe::default());
-        let rt = CoreRuntime::new(paths, vec![spec(probe.clone())]);
+        let rt = CoreRuntime::new(paths, vec![spec_discoverable(probe.clone())]);
         let mut events = rt.subscribe();
         assert_eq!(rt.status()["protocols"], json!(["probe"]));
         rt.settings().unwrap();
@@ -894,9 +906,9 @@ mod tests {
         assert!(events.try_recv().is_err());
         rt.update_settings(&json!({"Language":"zh"})).unwrap();
         assert_eq!(events.try_recv().unwrap()["event"], "settings.changed");
-        rt.update_settings(&json!({"LocalSendOn":false})).unwrap();
+        rt.update_settings(&json!({"Discoverable":false})).unwrap();
         assert_eq!(rt.status()["protocols"], json!([]));
-        rt.update_settings(&json!({"LocalSendOn":true})).unwrap();
+        rt.update_settings(&json!({"Discoverable":true})).unwrap();
         rt.shutdown().await;
         assert_eq!(
             *probe.0.lock().unwrap(),
@@ -908,9 +920,9 @@ mod tests {
     async fn observes_only_allowed_fields_and_clears_disconnected_state() {
         let tmp = tempfile::tempdir().unwrap();
         let paths = AppPaths::new(tmp.path(), tmp.path());
-        fs::write(&paths.settings, r#"{"LocalSendOn":true}"#).unwrap();
+        fs::write(&paths.settings, r#"{"Discoverable":true}"#).unwrap();
         let probe = Arc::new(Probe::default());
-        let mut rt = CoreRuntime::new(paths, vec![spec(probe.clone())]);
+        let mut rt = CoreRuntime::new(paths, vec![spec_discoverable(probe.clone())]);
         let mut events = rt.subscribe();
         let (tx, rx) = watch::channel(None);
         rt.listen(rx);

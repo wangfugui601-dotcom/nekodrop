@@ -1185,10 +1185,8 @@ mod tests {
             reviewed: true,
             repo: "a/b".into(),
         };
-        let path = StoreCatalog::download_entry(&entry, &dir, None)
-            .await
-            .expect("downloaded package");
-        assert_eq!(fs::read(&path).unwrap(), payload);
+        // Local-only build: store packages are never downloaded.
+        assert!(StoreCatalog::download_entry(&entry, &dir, None).await.is_none());
 
         let theme = ThemeEntry {
             id: "demo".into(),

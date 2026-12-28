@@ -1315,16 +1315,14 @@ mod tests {
         let res2 = check_updates_with(cur, false, &cache, &endpoints).await;
         assert_eq!(res2.status, CheckStatus::Available);
 
+        // Local-only build: installers are never downloaded.
         let reports = std::sync::Mutex::new(Vec::new());
         let report = |p: DownloadProgress| reports.lock().unwrap().push(p.percent);
-        let dl_path = download_verified_installer(&rel, "github", dir.path(), Some(&report))
+        let err = download_verified_installer(&rel, "github", dir.path(), Some(&report))
             .await
-            .expect("verified installer");
-        assert_eq!(std::fs::read(&dl_path).unwrap(), installer_bytes);
-        let reports = reports.into_inner().unwrap();
-        assert_eq!(reports.first(), Some(&0));
-        assert_eq!(reports.last(), Some(&100));
-        assert!(reports.windows(2).all(|p| p[0] <= p[1] && p[0] < 100));
+            .unwrap_err();
+        assert!(err.contains("updates disabled"), "{err}");
+        assert!(reports.into_inner().unwrap().is_empty());
         server.abort();
     }
 }
