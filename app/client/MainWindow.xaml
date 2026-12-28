@@ -12,10 +12,11 @@
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="Foreground" Value="{DynamicResource Text}"/>
       <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="row" Background="Transparent" CornerRadius="4" Padding="8,6">
+            <Border x:Name="row" Background="Transparent" CornerRadius="8" Padding="8,6">
               <DockPanel>
                 <Grid Width="12" Height="12" DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Center">
                   <Ellipse x:Name="ring" Stroke="{DynamicResource Text3}" StrokeThickness="1.5"/>
@@ -26,6 +27,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="row" Property="Background" Value="{DynamicResource CardHover}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="row" Property="Opacity" Value="0.7"/></Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
                 <Setter TargetName="ring" Property="Stroke" Value="{DynamicResource Accent}"/>
@@ -90,16 +92,30 @@
           <local:CatMark x:Name="TitleCatMark" DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,4,0" VerticalAlignment="Center" Visibility="{DynamicResource SkinOnly}"/>
           <TextBlock DockPanel.Dock="Left" Text="nekodrop" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,7,0"/>
           <!-- Status pill: opens the quick controls (trims text before ever clipping pill border) -->
-          <ToggleButton x:Name="StatusPill" HorizontalAlignment="Left" shell:WindowChrome.IsHitTestVisibleInChrome="True" Cursor="Hand" FocusVisualStyle="{x:Null}"
+          <ToggleButton x:Name="StatusPill" HorizontalAlignment="Left" shell:WindowChrome.IsHitTestVisibleInChrome="True" Cursor="Hand" FocusVisualStyle="{StaticResource GlassFocus}"
                         Foreground="{DynamicResource Text}" Checked="StatusPill_Checked">
             <ToggleButton.Template>
               <ControlTemplate TargetType="ToggleButton">
-                <Border x:Name="b" CornerRadius="12" Padding="8,3" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Frame}" BorderThickness="{DynamicResource SkinLine}">
+                <Border x:Name="b" CornerRadius="14" Padding="9,3" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Frame}" BorderThickness="{DynamicResource SkinLine}" RenderTransformOrigin="0.5,0.5">
+                  <Border.RenderTransform><ScaleTransform x:Name="press"/></Border.RenderTransform>
                   <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/>
                 </Border>
                 <ControlTemplate.Triggers>
                   <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CardHover}"/></Trigger>
-                  <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+                  <Trigger Property="IsPressed" Value="True">
+                    <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                      <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.11">
+                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                      <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.11">
+                        <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                    </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                    <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                      <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.24">
+                        <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.25"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                      <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.24">
+                        <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.25"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                    </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                  </Trigger>
                 </ControlTemplate.Triggers>
               </ControlTemplate>
             </ToggleButton.Template>
@@ -237,8 +253,9 @@
                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate>
-                    <Border Background="{DynamicResource CardHover}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="{DynamicResource SkinLine}"
-                            CornerRadius="6" Padding="10,3,4,3" Margin="0,0,6,6" ToolTip="{Binding}">
+                    <Border x:Name="chip" Background="{DynamicResource CardHover}" BorderBrush="{DynamicResource Border}" BorderThickness="{DynamicResource SkinLine}"
+                            CornerRadius="12" Padding="10,3,4,3" Margin="0,0,6,6" ToolTip="{Binding}" RenderTransformOrigin="0.5,0.5">
+                      <Border.RenderTransform><ScaleTransform x:Name="chipPop"/></Border.RenderTransform>
                       <StackPanel Orientation="Horizontal">
                         <TextBlock Text="{Binding Converter={x:Static local:FileName.Instance}}" FontSize="12" MaxWidth="150"
                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
@@ -248,6 +265,17 @@
                         </Button>
                       </StackPanel>
                     </Border>
+                    <DataTemplate.Triggers>
+                      <EventTrigger SourceName="chip" RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard><Storyboard>
+                          <DoubleAnimation Storyboard.TargetName="chip" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.2"/>
+                          <DoubleAnimation Storyboard.TargetName="chipPop" Storyboard.TargetProperty="ScaleX" From="0.92" To="1" Duration="0:0:0.28">
+                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                          <DoubleAnimation Storyboard.TargetName="chipPop" Storyboard.TargetProperty="ScaleY" From="0.92" To="1" Duration="0:0:0.28">
+                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                        </Storyboard></BeginStoryboard>
+                      </EventTrigger>
+                    </DataTemplate.Triggers>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -273,6 +301,7 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate DataType="local:TransferRecord">
               <Border x:Name="card" Style="{DynamicResource WinCard}" Padding="10,7" Margin="0,0,0,6" ToolTip="{Binding TooltipText}">
+                <Border.RenderTransform><TranslateTransform x:Name="cardRise"/></Border.RenderTransform>
                 <DockPanel>
                   <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
                     <Button x:Name="copy" Style="{DynamicResource TitleButton}" Width="26" Height="26"
@@ -291,6 +320,13 @@
                 </DockPanel>
               </Border>
               <DataTemplate.Triggers>
+                <EventTrigger SourceName="card" RoutedEvent="FrameworkElement.Loaded">
+                  <BeginStoryboard><Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="card" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.24"/>
+                    <DoubleAnimation Storyboard.TargetName="cardRise" Storyboard.TargetProperty="Y" From="8" To="0" Duration="0:0:0.3">
+                      <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                  </Storyboard></BeginStoryboard>
+                </EventTrigger>
                 <DataTrigger Binding="{Binding CanCopy}" Value="False">
                   <Setter TargetName="copy" Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>

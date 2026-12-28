@@ -253,18 +253,18 @@ pub fn draw_receive_state_bgra(
 
     let mut px = copy_wic_bgra(&env, &bmp, size)?;
     if state == TrayReceiveState::Sending {
-        // Mirror only the arrow within the cat, not its ears or the tray plate.
-        // The normalized arrow box in tray-receiving.png is (28,33)..(99,119)/126.
+        // Mirror only the badge arrow, not the laptop/phone art around it.
+        // The badge disc in tray-receiving.png is (98,82)..(124,108)/128.
         let n = size as usize;
         let inset = if monochrome.is_some() {
             0
         } else {
             (size as f64 / 8.).round() as usize
         };
-        let edge = |v: usize| inset + ((n - 2 * inset) * v + 63) / 126;
-        let (top, end) = (edge(32), edge(120));
+        let edge = |v: usize| inset + ((n - 2 * inset) * v + 64) / 128;
+        let (top, end) = (edge(82), edge(108));
         for y in top..(top + end) / 2 {
-            for x in edge(27)..edge(100) {
+            for x in edge(98)..edge(124) {
                 for channel in 0..4 {
                     px.swap(
                         4 * (y * n + x) + channel,

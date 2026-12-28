@@ -97,7 +97,12 @@ impl Beacon {
             } else {
                 let (ready_tx, ready_rx) = channel::<String>();
                 let (tx, rx) = channel::<Cmd>();
-                let standby = std::env::var("NEKODROP_BEACON_STANDBY_S").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+                // Local-only build: standby holders re-pulse every 15 s by
+                // default, so a sleeping iPhone gets a fresh rising edge
+                // instead of only ever seeing one long-lived advertisement
+                // (discovery otherwise waited out the looking retry schedule,
+                // ~20 s). NEKODROP_BEACON_STANDBY_S=0 disables it.
+                let standby = std::env::var("NEKODROP_BEACON_STANDBY_S").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(15);
                 let hashes = crate::identity::apple().map(|a| a.ble_hashes());
                 let thread = std::thread::Builder::new()
                     .name("beacon".into())

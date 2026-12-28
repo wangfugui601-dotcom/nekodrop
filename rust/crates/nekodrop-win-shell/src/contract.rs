@@ -268,8 +268,8 @@ impl NativeThemeTokens {
         t.card_radius = 12.0;
         t.button_radius = 14.0;
         if dark {
-            t.accent = RgbaColor::from_argb(0xFF0A84FF);
-            t.on_accent = RgbaColor::from_argb(0xFFFFFFFF);
+            t.accent = RgbaColor::from_argb(0xFF2DD4BF);
+            t.on_accent = RgbaColor::from_argb(0xFF042422);
             t.window = RgbaColor::from_argb(0xFF1C1C1E);
             t.mica_solid = RgbaColor::from_argb(0xFF242426);
             t.dialog_surface = RgbaColor::from_argb(0xFF262629);
@@ -282,11 +282,11 @@ impl NativeThemeTokens {
             t.text_3 = RgbaColor::from_argb(0xFF8E8E93);
             t.tray_open_bg = RgbaColor::rgba(255, 255, 255, 0x22);
         } else {
-            t.accent = RgbaColor::from_argb(0xFF007AFF);
+            t.accent = RgbaColor::from_argb(0xFF0F766E);
             t.on_accent = RgbaColor::from_argb(0xFFFFFFFF);
-            t.window = RgbaColor::from_argb(0xFFEEF2F8);
-            t.mica_solid = RgbaColor::from_argb(0xFFF5F7FB);
-            t.dialog_surface = RgbaColor::from_argb(0xFFFAFBFD);
+            t.window = RgbaColor::from_argb(0xFFF5F5F7);
+            t.mica_solid = RgbaColor::from_argb(0xFFF5F5F7);
+            t.dialog_surface = RgbaColor::from_argb(0xFFFAFAFC);
             t.card = RgbaColor::rgba(255, 255, 255, 0xCC);
             t.card_hover = RgbaColor::rgba(255, 255, 255, 0xF2);
             t.border = RgbaColor::rgba(0, 0, 0, 0x1A);

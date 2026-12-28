@@ -34,8 +34,11 @@ pub const FOLLOW_DURATION: Duration = Duration::from_secs(15);
 pub const BEACON_REPULSE_COOLDOWN: Duration = Duration::from_secs(15);
 /// An iPhone that hears the wake signal answers within 3 to 5 s; one that missed it
 /// can take over a minute. So a signal unanswered by now is sent again, this many times.
-pub const WAKE_ANSWER_WAIT: Duration = Duration::from_secs(8);
-pub const WAKE_RETRIES: u8 = 2;
+/// Local-only build: 5 s x3 instead of upstream 8 s x2 — a missed first edge
+/// used to cost ~20 s (checks at 8 s and 24 s in a silent room); now the
+/// re-pulses land at 5 s, 15 s and 25 s.
+pub const WAKE_ANSWER_WAIT: Duration = Duration::from_secs(5);
+pub const WAKE_RETRIES: u8 = 3;
 const PEER_CHANGE_COOLDOWN: Duration = Duration::from_secs(60);
 const MAX_LOST_CERTS: usize = 32;
 pub const POST_SEND_HOLD: Duration = Duration::from_secs(8);
@@ -1921,15 +1924,17 @@ mod tests {
         mac.name = Some("Mac".into());
         g.peers.insert("mac".into(), mac);
         g.peer_change(now + Duration::from_secs(1), false);
-        assert_eq!(g.wake_retries, 2);
+        assert_eq!(g.wake_retries, WAKE_RETRIES);
         g.peers.remove("mac");
         g.peer_change(now + Duration::from_secs(2), true);
-        assert_eq!(g.wake_retries, 2);
+        assert_eq!(g.wake_retries, WAKE_RETRIES);
         assert!(g.wake_after_loss);
         assert_eq!(g.wake_check_at, Some(now + WAKE_ANSWER_WAIT));
         assert!(g.wake_unanswered(now + WAKE_ANSWER_WAIT));
-        assert_eq!(g.wake_retries, 1);
+        assert_eq!(g.wake_retries, WAKE_RETRIES - 1);
         assert!(g.wake_unanswered(now + WAKE_ANSWER_WAIT * 3));
+        assert_eq!(g.wake_retries, WAKE_RETRIES - 2);
+        assert!(g.wake_unanswered(now + WAKE_ANSWER_WAIT * 5));
         assert_eq!(g.wake_retries, 0);
     }
 

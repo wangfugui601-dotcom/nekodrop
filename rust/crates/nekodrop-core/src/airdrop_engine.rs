@@ -202,6 +202,13 @@ pub fn build_launch_spec(binary: PathBuf, options: &AirdropOptions) -> AirdropLa
             "0".to_string()
         },
     ));
+    // Local-only build: keep the receiver's standby BLE beacon on, with a
+    // 15 s re-pulse, so an iPhone opening its share sheet (or waking up)
+    // meets a fresh advertisement edge instead of waiting ~20 s for mDNS
+    // rendezvous / the looking wake-retry schedule. Upstream leaves both
+    // opt-in via environment variables nobody sets.
+    env.push(("NEKODROP_BLE_STANDBY".to_string(), "1".to_string()));
+    env.push(("NEKODROP_BEACON_STANDBY_S".to_string(), "15".to_string()));
     match options.media_format.trim().to_ascii_lowercase().as_str() {
         "original" => env.push(("NEKODROP_MEDIA_MODE".to_string(), "original".to_string())),
         "split" => env.push(("NEKODROP_MEDIA_MODE".to_string(), "split".to_string())),
@@ -835,7 +842,10 @@ mod tests {
             ]
         );
         let env: std::collections::HashMap<_, _> = spec.env.into_iter().collect();
-        assert_eq!(env.len(), 5);
+        assert_eq!(env.len(), 7);
+        // Local-only build: standby BLE beacon always on, 15 s re-pulse.
+        assert_eq!(env["NEKODROP_BLE_STANDBY"], "1");
+        assert_eq!(env["NEKODROP_BEACON_STANDBY_S"], "15");
         assert_eq!(env["NEKODROP_SERVICE_ID"], "0123456789ab");
         assert_eq!(env["NEKODROP_PRESERVE_TIMESTAMPS"], "1");
         assert_eq!(env["NEKODROP_MEDIA_MODE"], "original");
@@ -866,6 +876,8 @@ mod tests {
             [
                 ("NEKODROP_SERVICE_ID".into(), "0123456789ab".into()),
                 ("NEKODROP_PRESERVE_TIMESTAMPS".into(), "0".into()),
+                ("NEKODROP_BLE_STANDBY".into(), "1".into()),
+                ("NEKODROP_BEACON_STANDBY_S".into(), "15".into()),
             ]
         );
 

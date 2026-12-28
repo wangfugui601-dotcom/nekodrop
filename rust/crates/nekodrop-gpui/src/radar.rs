@@ -741,15 +741,20 @@ impl Ui {
             let breath = clock.filter(|_| look.pulse && (ready || transferring))
                 .map(|t| motion::hub_breath(t, skin::style().dark));
             d = d.children(ground(x, y, r, look));
-            for radius in ring_radii(r, look.count) {
+            // Guide rings fade with distance from the hub instead of ending
+            // as one hard circle at the orbit.
+            let radii = ring_radii(r, look.count);
+            let ring_count = radii.len().max(1) as f32;
+            for (i, radius) in radii.into_iter().enumerate() {
                 if standby && !ready {
                     d = d.child(dashed(x, y, radius, 0., false));
                     continue;
                 }
+                let fade = 1. - 0.55 * (i as f32 + 1.) / ring_count;
                 d = d.child(if look == parts::Radar::default() {
-                    guide(x, y, radius, 1., EDGE, &labels).opacity(0.85)
+                    guide(x, y, radius, 1., EDGE, &labels).opacity(0.85 * fade)
                 } else {
-                    styled_guide(x, y, radius, look, &labels).opacity(look.alpha)
+                    styled_guide(x, y, radius, look, &labels).opacity(look.alpha * fade)
                 });
             }
             let age = self
@@ -859,7 +864,68 @@ impl Ui {
                 );
             }
         }
+        // Auto-accept has no dialog, so an incoming transfer (and its
+        // completion) gets a floating pill over the stage; otherwise it
+        // looks like nothing happened, especially in list/grid mode.
+        if let Some(pill) = self.transfer_pill(width, h, cx) {
+            d = d.child(pill);
+        }
         d
+    }
+    fn transfer_pill(&self, width: f32, h: f32, cx: &App) -> Option<Div> {
+        use nekodrop_core::l10n::L;
+        let receiving = self.state.devices.iter().find(|p| {
+            !nearby::field(&p["ask"], "id").is_empty() && p["ask"]["receiving"] == true
+        });
+        let (text, progress, done) = if let Some(peer) = receiving {
+            let ask = &peer["ask"];
+            let progress = ask["progress"].as_f64()
+                .or_else(|| peer["progress"].as_f64())
+                .unwrap_or(0.).clamp(0., 1.) as f32;
+            let status = nearby::field(ask, "status");
+            let status = if status.is_empty() {
+                L::f("req.receivingPct", &[&(progress as f64)])
+            } else {
+                status.to_owned()
+            };
+            let name = nearby::field(peer, "name");
+            let text = if name.is_empty() { status } else { format!("{name} · {status}") };
+            (text, Some(progress), false)
+        } else if !self.state.devices.is_empty()
+            && self.state.stored.is_some_and(|t| self.still || t.elapsed().as_secs_f32() < 3.)
+        {
+            (L::t("req.received"), None, true)
+        } else {
+            return None;
+        };
+        let text_w = pages::measure_text(cx, &text, 12., FontWeight::MEDIUM).ceil();
+        let pill_w = (text_w + 64.).clamp(150., (width - 32.).max(150.));
+        let mut pill = at((width - pill_w) / 2., h - 52., pill_w, 38.)
+            .rounded_full()
+            .bg(rgb(skin::DIALOG))
+            .border_1()
+            .border_color(rgb(EDGE))
+            .shadow(motion::popup_shadow(1.))
+            .child(disc(23., 19., 12., if done { 0xdff6dd } else { TINT }))
+            .child(icon(
+                23., 19.,
+                if done { "\u{e73e}" } else { "\u{e896}" },
+                11.,
+                if done { GREEN } else { TEAL },
+            ))
+            .child(numeric(txt(42., 19., pill_w - 56., text, 12., INK)
+                .font_weight(FontWeight::MEDIUM)));
+        if let Some(progress) = progress {
+            pill = pill.child(
+                at(42., 31., pill_w - 60., 3.)
+                    .rounded_full()
+                    .bg(rgb(EDGE))
+                    .child(at(0., 0., (pill_w - 60.) * progress, 3.)
+                        .rounded_full()
+                        .bg(rgb(TEAL))),
+            );
+        }
+        Some(pill)
     }
     pub(super) fn channels_closed(&self) -> bool {
         self.offline

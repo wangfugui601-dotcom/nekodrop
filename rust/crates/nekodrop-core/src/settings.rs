@@ -248,7 +248,7 @@ impl Default for Settings {
             apple_id_user_agent: String::new(),
             receive: "everyone".to_string(),
             device_view: "radar".to_string(),
-            accent: String::new(),
+            accent: "macos".into(),
             color_mode:"system".into(),
             card_radius: None,
             ui_font: String::new(),
@@ -311,6 +311,9 @@ impl Settings {
         self.relay_on = false;
         self.store_sources.clear();
         self.skip_version.clear();
+        // Drop local-only: frosted-glass theme by default, including
+        // settings inherited from the official install (empty = system).
+        if self.accent.is_empty() { self.accent = "macos".to_string(); }
         if !self.ask && self.auto_accept_mode == "off" {
             self.auto_accept_mode = "everyone".to_string();
         }

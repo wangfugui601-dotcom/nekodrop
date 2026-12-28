@@ -231,10 +231,19 @@ public partial class RadarView : UserControl
         _hubDisc.StrokeThickness = done ? 2.5 : 1.5;
     }
 
-    /// <summary>Files sent to this PC are saved: green with a check mark for three seconds.</summary>
+    /// <summary>Files sent to this PC are saved: green with a check mark, plus a
+    /// "Received" pill for a few seconds — a fast auto-accepted transfer must
+    /// still be seen to land, in every view.</summary>
     void OnStored(object? s, EventArgs e) => Dispatcher.Invoke(() =>
     {
         _hubRing.Visibility = Visibility.Collapsed;
+        ReceivePill.Visibility = Visibility.Collapsed;
+        var rec = A.Model.History.FirstOrDefault(x => x.IsReceived && !x.Failed);
+        DonePillText.Text = rec is null || rec.Name.Length == 0
+            ? L.T("req.received")
+            : $"{L.T("req.received")} · {rec.Name}";
+        DonePill.Visibility = Visibility.Visible;
+        Motion.FadeIn(DonePill, 8);
         HubLook(true);
         Motion.Pop(_hub);
         if (!Motion.Reduced)
@@ -251,17 +260,31 @@ public partial class RadarView : UserControl
             _hubWave.BeginAnimation(OpacityProperty, new DoubleAnimation(0.7, 0, t));
         }
         _doneTimer?.Stop();
-        _doneTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
-        _doneTimer.Tick += (_, _) => { _doneTimer!.Stop(); HubLook(false); HubReceiving(); };
+        _doneTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4.5) };
+        _doneTimer.Tick += (_, _) => { _doneTimer!.Stop(); DonePill.Visibility = Visibility.Collapsed; HubLook(false); HubReceiving(); };
         _doneTimer.Start();
     });
 
-    /// <summary>This PC turns a progress ring while it receives (the first transfer under way).</summary>
+    /// <summary>This PC turns a progress ring while it receives (the first transfer
+    /// under way), and a glass pill names the sender and the live progress.</summary>
     void HubReceiving()
     {
         var r = A.Model.Requests.FirstOrDefault(x => x.Receiving);
         _hubRing.Visibility = r is null ? Visibility.Collapsed : Visibility.Visible;
-        if (r is not null) _hubRing.Progress = r.Progress;
+        if (r is null)
+        {
+            ReceivePill.Visibility = Visibility.Collapsed;
+            return;
+        }
+        _hubRing.Progress = r.Progress;
+        ReceiveRing.Progress = r.Progress;
+        ReceivePillText.Text = string.IsNullOrWhiteSpace(r.Sender) ? r.Status : $"{r.Sender} · {r.Status}";
+        if (ReceivePill.Visibility != Visibility.Visible)
+        {
+            DonePill.Visibility = Visibility.Collapsed;
+            ReceivePill.Visibility = Visibility.Visible;
+            Motion.FadeIn(ReceivePill, 8);
+        }
     }
 
     void OnModel(object? s, PropertyChangedEventArgs e)

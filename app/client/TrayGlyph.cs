@@ -10,9 +10,9 @@ namespace NekoDrop;
 enum TrayReceiveState { Idle, Waiting, Receiving }
 
 /// <summary>
-/// The notification-area icon on Windows 11: the logo's cat head as a one-colour
-/// glyph like the system's own icons, white on a dark taskbar and black on a
-/// light one (#207). Windows 10 keeps the coloured app icon.
+/// The notification-area icon on Windows 11: the logo's laptop-and-phone mark
+/// as a one-colour glyph like the system's own icons, white on a dark taskbar
+/// and black on a light one (#207). Windows 10 keeps the coloured app icon.
 /// </summary>
 static class TrayGlyph
 {
@@ -43,33 +43,53 @@ static class TrayGlyph
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.Clear(Color.Transparent);
-            // The logo's cat head on a 32-unit square: each piece filled on its
-            // own (one path with mixed windings left the right ear's overlap open).
+            // The logo's devices on a 32-unit square: laptop with its foot on
+            // the left, phone standing taller on the right.
             g.ScaleTransform(size / 32f, size / 32f);
             using var brush = new SolidBrush(colour);
-            g.FillEllipse(brush, 3f, 9.5f, 26f, 19.5f);
-            g.FillPolygon(brush, new PointF[] { new(4f, 18f), new(6f, 2.5f), new(15.5f, 11f) });
-            g.FillPolygon(brush, new PointF[] { new(28f, 18f), new(26f, 2.5f), new(16.5f, 11f) });
+            g.FillRectangle(brush, 1.5f, 8f, 17f, 12.5f);
+            g.FillPolygon(brush, new PointF[] { new(0.5f, 20.5f), new(19.5f, 20.5f), new(21f, 24f), new(0f, 24f) });
+            g.FillRectangle(brush, 20.5f, 6f, 10f, 18f);
         }
-        // The eyes are left open: alpha taken away by coverage, so their edges stay smooth.
-        using var eyes = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
-        using (var g = Graphics.FromImage(eyes))
+        // The screens are left open: alpha taken away by coverage, so their edges stay smooth.
+        using var screens = new Bitmap(size, size, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(screens))
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.Clear(Color.Transparent);
             g.ScaleTransform(size / 32f, size / 32f);
-            g.FillEllipse(Brushes.Black, 9.2f, 17.1f, 4.6f, 4.6f);
-            g.FillEllipse(Brushes.Black, 18.2f, 17.1f, 4.6f, 4.6f);
+            g.FillRectangle(Brushes.Black, 3.8f, 10.3f, 12.4f, 8f);
+            g.FillRectangle(Brushes.Black, 22.8f, 8.3f, 5.4f, 13.4f);
         }
         for (var y = 0; y < size; y++)
             for (var x = 0; x < size; x++)
             {
-                var cut = eyes.GetPixel(x, y).A;
+                var cut = screens.GetPixel(x, y).A;
                 if (cut == 0) continue;
                 var p = bitmap.GetPixel(x, y);
                 bitmap.SetPixel(x, y, Color.FromArgb(p.A * (255 - cut) / 255, p.R, p.G, p.B));
             }
+        // The transfer ribbon runs across the open screens, dot to arrowhead.
+        using (var g = Graphics.FromImage(bitmap))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.ScaleTransform(size / 32f, size / 32f);
+            using var pen = new Pen(colour, 2.3f)
+            {
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round,
+                LineJoin = LineJoin.Round,
+            };
+            g.DrawBezier(pen, new PointF(6f, 17.5f), new PointF(9f, 11.5f), new PointF(12f, 10.5f), new PointF(15.5f, 14f));
+            g.DrawBezier(pen, new PointF(15.5f, 14f), new PointF(17.5f, 16f), new PointF(19f, 17f), new PointF(21.5f, 15f));
+            g.DrawBezier(pen, new PointF(21.5f, 15f), new PointF(23f, 13.8f), new PointF(24f, 12.5f), new PointF(25f, 11f));
+            pen.Width = 1.9f;
+            g.DrawLines(pen, new PointF[] { new(22.3f, 10.6f), new(25.8f, 11.2f), new(24.6f, 13.8f) });
+            using var brush = new SolidBrush(colour);
+            g.FillEllipse(brush, 4.6f, 16.1f, 2.8f, 2.8f);
+        }
         return bitmap;
     }
 
@@ -105,7 +125,7 @@ static class TrayGlyph
                 using var backgroundStream = OpenAsset("tray-background.png");
                 using var background = new Bitmap(backgroundStream);
                 g.DrawImage(background, new Rectangle(0, 0, size, size));
-                // Fit the status cat into the space occupied by the white cat in the app icon.
+                // Fit the status mark inside the cream tile of the app icon.
                 var inset = (int)Math.Round(size / 8.0, MidpointRounding.AwayFromZero);
                 var innerSize = size - 2 * inset;
                 g.DrawImage(source, new Rectangle(inset, inset, innerSize, innerSize));
@@ -115,12 +135,14 @@ static class TrayGlyph
         }
         if (monochrome is Color foreground)
         {
-            // Use the cat silhouette with its dark symbol cut out in single-colour mode.
+            // Single-colour mode keeps the ink devices and the saturated ribbon
+            // and status dot, and cuts the near-white screens and symbols out.
             for (var y = 0; y < size; y++)
                 for (var x = 0; x < size; x++)
                 {
                     var pixel = bitmap.GetPixel(x, y);
-                    var coverage = Math.Clamp((pixel.GetBrightness() - 0.18f) / 0.25f, 0, 1);
+                    var coverage = Math.Clamp(
+                        Math.Max((0.85f - pixel.GetBrightness()) / 0.5f, pixel.GetSaturation() * 1.25f), 0, 1);
                     bitmap.SetPixel(x, y, Color.FromArgb((int)MathF.Round(pixel.A * coverage), foreground));
                 }
         }
@@ -132,7 +154,7 @@ static class TrayGlyph
 
     /// <summary>
     /// --tray-glyph-selftest [folder]: draws the glyph at the tray's sizes and checks
-    /// that the ears and cheeks are filled, the eyes open and the corners empty;
+    /// that the device frames are filled, the screens open and the corners empty;
     /// with a folder, also writes each size as PNG to look at.
     /// </summary>
     public static int SelfTest(string? folder)
@@ -142,11 +164,11 @@ static class TrayGlyph
         {
             using var b = Draw(size, Color.White);
             int At(float x, float y) => b.GetPixel(Math.Min(size - 1, (int)(x * size / 32)), Math.Min(size - 1, (int)(y * size / 32))).A;
-            if (At(16, 26) < 200) failed.Add($"{size}px: chin not filled");
-            if (At(8, 9) < 120) failed.Add($"{size}px: left ear not filled");
-            if (At(24, 9) < 120) failed.Add($"{size}px: right ear not filled");
-            if (At(11.5f, 19.4f) > 100) failed.Add($"{size}px: left eye not open");
-            if (At(20.5f, 19.4f) > 100) failed.Add($"{size}px: right eye not open");
+            if (At(10, 23) < 200) failed.Add($"{size}px: laptop foot not filled");
+            if (At(2.5f, 14) < 120) failed.Add($"{size}px: laptop frame not filled");
+            if (At(25.5f, 7) < 120) failed.Add($"{size}px: phone frame not filled");
+            if (At(6, 12) > 100) failed.Add($"{size}px: laptop screen not open");
+            if (At(25.5f, 19) > 100) failed.Add($"{size}px: phone screen not open");
             if (At(0, 0) != 0 || At(31, 0) != 0 || At(16, 1) != 0) failed.Add($"{size}px: corner or top not empty");
             if (folder is not null)
             {
@@ -158,14 +180,24 @@ static class TrayGlyph
                 using var coloured = DrawReceiveState(size, state, null);
                 using var mono = DrawReceiveState(size, state, Color.White);
                 var frame = coloured.GetPixel(size / 16, size / 2);
-                var face = coloured.GetPixel(size * 5 / 16, size / 2);
-                var mark = Math.Min(coloured.GetPixel(size / 2 - 1, size / 2).GetBrightness(),
-                                    coloured.GetPixel(size / 2, size / 2).GetBrightness());
-                if (frame.A < 230 || frame.B <= frame.R || face.A < 230 ||
-                    face.GetBrightness() - mark < 0.2f || coloured.GetPixel(0, 0).A > 40)
+                bool Has(Bitmap bitmap, Func<Color, bool> match)
+                {
+                    for (var y = 0; y < size; y++)
+                        for (var x = 0; x < size; x++)
+                            if (match(bitmap.GetPixel(x, y))) return true;
+                    return false;
+                }
+                // Cream tile, ink devices, and the state's dot colour (amber
+                // while waiting, teal while receiving) must all survive.
+                var dot = state == TrayReceiveState.Waiting
+                    ? Has(coloured, p => p.A > 200 && p.R > 190 && p.G is > 110 and < 210 && p.B < 110)
+                    : Has(coloured, p => p.A > 200 && p.R < 120 && p.G > 140 && p.B > 90);
+                var ink = Has(coloured, p => p.A > 200 && p.GetBrightness() < 0.25f);
+                if (frame.A < 230 || frame.R <= frame.B || !dot || !ink || coloured.GetPixel(0, 0).A > 40)
                     failed.Add($"{size}px: {state} icon has lost contrast or transparency");
-                if (mono.GetPixel(size / 4, size / 2).A < 200 || mono.GetPixel(size / 2, size / 2).A > 50)
-                    failed.Add($"{size}px: {state} symbol is unclear in monochrome");
+                if (mono.GetPixel(size * 5 / 16, size * 16 / 25).A < 200 ||
+                    mono.GetPixel(size * 5 / 32, size * 9 / 25).A > 100)
+                    failed.Add($"{size}px: {state} mark is unclear in monochrome");
                 if (folder is not null)
                     coloured.Save(Path.Combine(folder, $"tray-{state.ToString().ToLowerInvariant()}-{size}.png"), System.Drawing.Imaging.ImageFormat.Png);
             }

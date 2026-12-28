@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-2.0-only
-     The controls of the nekodrop design (Windows 11 Fluent): cards, buttons,
+     The controls of the nekodrop design (Apple frosted glass on black/white/grey,
+     accent from the theme): cards, capsule buttons,
      the toggle switch, pivot tabs, segmented switch, mode cards, text boxes,
      combo boxes and thin scroll bars. Colours come from Theme.cs. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -14,6 +15,29 @@
     <EllipseGeometry Center="11.5,6.4" RadiusX="1.4" RadiusY="1.4"/>
     <EllipseGeometry Center="14,8.5" RadiusX="1.4" RadiusY="1.4"/>
   </GeometryGroup>
+
+  <!-- Keyboard-only focus ring: a soft pill shown by WPF for keyboard navigation
+       only, so a mouse click never leaves a square box behind. -->
+  <Style x:Key="GlassFocus">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Border CornerRadius="14" Margin="-3" BorderThickness="1.5"
+                  BorderBrush="{DynamicResource Accent}" Opacity="0.55"/>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
+  <!-- Floating glass pill (receiving / done prompts over the radar) -->
+  <Style x:Key="GlassPill" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource MicaSolid}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource Frame}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="20"/>
+    <Setter Property="Padding" Value="12,7"/>
+    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.16"/></Setter.Value></Setter>
+  </Style>
 
   <!-- Text -->
   <Style x:Key="T13" TargetType="TextBlock">
@@ -52,12 +76,12 @@
   <Style x:Key="AskBubble" TargetType="Border">
     <Setter Property="Width" Value="140"/>
     <Setter Property="Height" Value="70"/>
-    <Setter Property="CornerRadius" Value="{DynamicResource PopupRadius}"/>
+    <Setter Property="CornerRadius" Value="14"/>
     <Setter Property="Padding" Value="8,7"/>
-    <Setter Property="Background" Value="{DynamicResource MicaSolid}"/>
+    <Setter Property="Background" Value="{DynamicResource DialogSurface}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource BubbleFrame}"/>
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.16"/></Setter.Value></Setter>
+    <Setter Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.18"/></Setter.Value></Setter>
   </Style>
   <Style x:Key="Rule" TargetType="Border">
     <Setter Property="Height" Value="1"/>
@@ -72,23 +96,45 @@
     <Setter Property="FontSize" Value="12"/>
     <Setter Property="Padding" Value="{DynamicResource ButtonPadding}"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}"/>
     <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Grid>
-            <Border x:Name="focus" CornerRadius="{DynamicResource ButtonRadius}" Margin="-3" BorderBrush="{DynamicResource Accent}" BorderThickness="2" Visibility="Hidden"/>
-            <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{DynamicResource ButtonBorderThickness}" CornerRadius="{DynamicResource ButtonRadius}" Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
-            </Border>
-          </Grid>
+          <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{DynamicResource ButtonBorderThickness}" CornerRadius="14" Padding="{TemplateBinding Padding}" RenderTransformOrigin="0.5,0.5">
+              <Border.RenderTransform><TransformGroup>
+                <ScaleTransform x:Name="press"/><TranslateTransform x:Name="lift"/>
+              </TransformGroup></Border.RenderTransform>
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
+          </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CardHover}"/></Trigger>
-            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.85"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="b" Property="Background" Value="{DynamicResource CardHover}"/>
+              <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="lift" Storyboard.TargetProperty="Y" To="-1" Duration="0:0:0.16">
+                  <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+              </Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="lift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.18">
+                  <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+              </Storyboard></BeginStoryboard></Trigger.ExitActions>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.11">
+                  <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.11">
+                  <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+              </Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.24">
+                  <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.25"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.24">
+                  <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.25"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+              </Storyboard></BeginStoryboard></Trigger.ExitActions>
+            </Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.45"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="focus" Property="Visibility" Value="Visible"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -102,18 +148,42 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Grid>
-            <Border x:Name="focus" CornerRadius="{DynamicResource ButtonRadius}" Margin="-3" BorderBrush="{DynamicResource Accent}" BorderThickness="2" Visibility="Hidden"/>
-            <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ButtonRadius}" Padding="{TemplateBinding Padding}">
+          <Grid RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform><TransformGroup>
+              <ScaleTransform x:Name="press"/><TranslateTransform x:Name="lift"/>
+            </TransformGroup></Grid.RenderTransform>
+            <Border x:Name="b" Background="{TemplateBinding Background}" CornerRadius="14" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
             </Border>
-            <Border x:Name="shine" CornerRadius="{DynamicResource ButtonRadius}" Background="White" Opacity="0" IsHitTestVisible="False"/>
+            <Border x:Name="shine" CornerRadius="14" Background="White" Opacity="0" IsHitTestVisible="False"/>
           </Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="shine" Property="Opacity" Value="0.07"/></Trigger>
-            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.85"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="shine" Property="Opacity" Value="0.08"/>
+              <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="lift" Storyboard.TargetProperty="Y" To="-1" Duration="0:0:0.16">
+                  <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+              </Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="lift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.18">
+                  <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+              </Storyboard></BeginStoryboard></Trigger.ExitActions>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.11">
+                  <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.11">
+                  <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+              </Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.24">
+                  <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.25"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.24">
+                  <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.25"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+              </Storyboard></BeginStoryboard></Trigger.ExitActions>
+            </Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.45"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="focus" Property="Visibility" Value="Visible"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -124,7 +194,7 @@
     <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
     <Setter Property="FontSize" Value="12"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}"/>
     <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
     <Setter Property="Template">
       <Setter.Value>
@@ -134,7 +204,7 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="TextDecorations" Value="Underline"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="t" Property="TextDecorations" Value="Underline"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="t" Property="Opacity" Value="0.55"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -151,20 +221,30 @@
     <Setter Property="Height" Value="28"/>
     <Setter Property="Foreground" Value="{DynamicResource Text2}"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}"/>
     <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}">
+          <Border x:Name="b" Background="Transparent" CornerRadius="14" Padding="{TemplateBinding Padding}" RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform><ScaleTransform x:Name="press"/></Border.RenderTransform>
             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Card}"/></Trigger>
-            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.8"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-              <Setter TargetName="b" Property="BorderThickness" Value="1.5"/>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CardHover}"/></Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="0.9" Duration="0:0:0.1">
+                  <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="0.9" Duration="0:0:0.1">
+                  <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+              </Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.22">
+                  <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.22">
+                  <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.3"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+              </Storyboard></BeginStoryboard></Trigger.ExitActions>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -172,30 +252,29 @@
     </Setter>
   </Style>
 
-  <!-- The Windows 11 toggle switch: 38 x 20, a 12 px knob that moves 18 px -->
+  <!-- Apple-style toggle switch: 38 x 20 glass track, a white 16 px knob that moves 18 px -->
   <Style x:Key="WinToggle" TargetType="CheckBox">
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}"/>
     <Setter Property="VerticalAlignment" Value="Center"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
           <Grid Width="38" Height="20">
-            <Border x:Name="track" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource BorderStrong}" Background="Transparent"/>
-            <Ellipse x:Name="knob" Width="12" Height="12" HorizontalAlignment="Left" Margin="4,0,0,0" Fill="{DynamicResource Text2}">
+            <Border x:Name="track" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Border}" Background="{DynamicResource Card}"/>
+            <Ellipse x:Name="knob" Width="16" Height="16" HorizontalAlignment="Left" Margin="2,0,0,0" Fill="White">
+              <Ellipse.Effect><DropShadowEffect BlurRadius="4" ShadowDepth="1" Opacity="0.25"/></Ellipse.Effect>
               <Ellipse.RenderTransform><TranslateTransform x:Name="move" X="0"/></Ellipse.RenderTransform>
             </Ellipse>
-            <Border x:Name="focus" CornerRadius="12" Margin="-3" BorderBrush="{DynamicResource Accent}" BorderThickness="2" Visibility="Hidden"/>
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="track" Property="Background" Value="{DynamicResource Accent}"/>
-              <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-              <Setter TargetName="knob" Property="Fill" Value="{DynamicResource OnAccent}"/>
+              <Setter TargetName="track" Property="BorderBrush" Value="Transparent"/>
               <Trigger.EnterActions>
                 <BeginStoryboard>
                   <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="move" Storyboard.TargetProperty="X" To="18" Duration="0:0:0.15">
+                    <DoubleAnimation Storyboard.TargetName="move" Storyboard.TargetProperty="X" To="18" Duration="0:0:0.2">
                       <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
                     </DoubleAnimation>
                   </Storyboard>
@@ -204,14 +283,13 @@
               <Trigger.ExitActions>
                 <BeginStoryboard>
                   <Storyboard>
-                    <DoubleAnimation Storyboard.TargetName="move" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.15">
+                    <DoubleAnimation Storyboard.TargetName="move" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.2">
                       <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
                     </DoubleAnimation>
                   </Storyboard>
                 </BeginStoryboard>
               </Trigger.ExitActions>
             </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="focus" Property="Visibility" Value="Visible"/></Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -225,7 +303,7 @@
     <Setter Property="FontSize" Value="13"/>
     <Setter Property="Margin" Value="0,0,16,0"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
@@ -239,7 +317,7 @@
               <Setter Property="FontWeight" Value="SemiBold"/>
             </Trigger>
             <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Text3}"/></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value="0.6"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -251,11 +329,11 @@
     <Setter Property="Foreground" Value="{DynamicResource Text2}"/>
     <Setter Property="FontSize" Value="12"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Border x:Name="b" CornerRadius="{DynamicResource SegmentRadius}" Padding="8,4" Background="Transparent">
+          <Border x:Name="b" CornerRadius="13" Padding="10,4" Background="Transparent">
             <StackPanel Orientation="Horizontal">
               <TextBlock x:Name="g" FontFamily="{DynamicResource IconFont}" Text="{TemplateBinding Tag}" FontSize="12"
                          VerticalAlignment="Center" Margin="0,1,4,0" Foreground="{TemplateBinding Foreground}"/>
@@ -264,15 +342,14 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="g" Property="Visibility" Value="Collapsed"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Card}"/></Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="b" Property="Background" Value="{DynamicResource AccentSubtle}"/>
-              <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+              <Setter TargetName="b" Property="Background" Value="{DynamicResource CardHover}"/>
+              <Setter TargetName="b" Property="Effect"><Setter.Value><DropShadowEffect BlurRadius="6" ShadowDepth="1" Opacity="0.12"/></Setter.Value></Setter>
+              <Setter Property="Foreground" Value="{DynamicResource Text}"/>
               <Setter Property="FontWeight" Value="SemiBold"/>
             </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-              <Setter TargetName="b" Property="BorderThickness" Value="1"/>
-            </Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value="0.7"/></Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -283,8 +360,8 @@
     <Setter Property="Background" Value="{DynamicResource Card}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource Frame}"/>
     <Setter Property="BorderThickness" Value="{DynamicResource SkinLine}"/>
-    <Setter Property="CornerRadius" Value="{DynamicResource CardRadius}"/>
-    <Setter Property="Padding" Value="2"/>
+    <Setter Property="CornerRadius" Value="16"/>
+    <Setter Property="Padding" Value="3"/>
   </Style>
 
   <!-- A choice as a card (network modes): accent outline and tint when chosen.
@@ -292,12 +369,13 @@
   <Style x:Key="ModeCard" TargetType="RadioButton">
     <Setter Property="Foreground" Value="{DynamicResource Text}"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}"/>
     <Setter Property="Margin" Value="0,8,0,0"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Border x:Name="b" CornerRadius="{DynamicResource CardRadius}" BorderThickness="1" BorderBrush="{DynamicResource Border}" Background="Transparent" Padding="10">
+          <Border x:Name="b" CornerRadius="{DynamicResource CardRadius}" BorderThickness="1" BorderBrush="{DynamicResource Border}" Background="{DynamicResource Card}" Padding="10" RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform><ScaleTransform x:Name="press"/></Border.RenderTransform>
             <DockPanel>
               <Grid DockPanel.Dock="Left" Width="14" Height="14" Margin="0,2,10,0" VerticalAlignment="Top">
                 <Ellipse x:Name="ring" Stroke="{DynamicResource Text3}" StrokeThickness="1.5"/>
@@ -317,7 +395,20 @@
               <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
             </Trigger>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource BorderStrong}"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="0.985" Duration="0:0:0.11">
+                  <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="0.985" Duration="0:0:0.11">
+                  <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+              </Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.24">
+                  <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.25"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.24">
+                  <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.25"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+              </Storyboard></BeginStoryboard></Trigger.ExitActions>
+            </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -328,7 +419,7 @@
   <Style x:Key="Swatch" TargetType="RadioButton">
     <Setter Property="Margin" Value="0,0,8,0"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="RadioButton">
@@ -338,7 +429,6 @@
           </Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True"><Setter TargetName="ring" Property="Visibility" Value="Visible"/></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ring" Property="Visibility" Value="Visible"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -354,13 +444,12 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="TextBox">
-          <Border x:Name="b" CornerRadius="{DynamicResource InputRadius}" BorderThickness="1" BorderBrush="{DynamicResource BorderStrong}" Background="Transparent">
+          <Border x:Name="b" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Border}" Background="{DynamicResource Card}">
             <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-              <Setter TargetName="b" Property="BorderThickness" Value="1,1,1,2"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -375,13 +464,12 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="PasswordBox">
-          <Border x:Name="b" CornerRadius="{DynamicResource InputRadius}" BorderThickness="1" BorderBrush="{DynamicResource BorderStrong}" Background="Transparent">
+          <Border x:Name="b" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Border}" Background="{DynamicResource Card}">
             <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-              <Setter TargetName="b" Property="BorderThickness" Value="1,1,1,2"/>
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -397,7 +485,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ComboBoxItem">
-          <Border x:Name="b" CornerRadius="{DynamicResource MenuItemRadius}" Margin="4,1" Padding="{TemplateBinding Padding}" Background="Transparent">
+          <Border x:Name="b" CornerRadius="8" Margin="4,1" Padding="{TemplateBinding Padding}" Background="Transparent">
             <ContentPresenter TextElement.Foreground="{TemplateBinding Foreground}"/>
           </Border>
           <ControlTemplate.Triggers>
@@ -421,7 +509,7 @@
                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
               <ToggleButton.Template>
                 <ControlTemplate TargetType="ToggleButton">
-                  <Border x:Name="b" CornerRadius="{DynamicResource InputRadius}" BorderThickness="1" BorderBrush="{DynamicResource BorderStrong}" Background="{DynamicResource MicaSolid}"/>
+                  <Border x:Name="b" CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource Border}" Background="{DynamicResource Card}"/>
                   <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource CardHover}"/></Trigger>
                   </ControlTemplate.Triggers>
@@ -435,7 +523,7 @@
                                 VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
             </DockPanel>
             <Popup IsOpen="{TemplateBinding IsDropDownOpen}" Placement="Bottom" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
-              <Border CornerRadius="{DynamicResource PopupRadius}" BorderThickness="1" BorderBrush="{DynamicResource BorderStrong}" Background="{DynamicResource MicaSolid}"
+              <Border CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Frame}" Background="{DynamicResource MicaSolid}"
                       Padding="0,4" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" Margin="0,4,0,0">
                 <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
                   <ItemsPresenter/>
@@ -502,7 +590,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ContextMenu">
-          <Border CornerRadius="{DynamicResource PopupRadius}" Background="{DynamicResource DialogSurface}"
+          <Border CornerRadius="12" Background="{DynamicResource DialogSurface}"
                   BorderBrush="{DynamicResource BorderStrong}" BorderThickness="{DynamicResource SkinLine}" Padding="4">
             <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
           </Border>
@@ -518,7 +606,7 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="MenuItem">
-          <Border x:Name="bg" CornerRadius="{DynamicResource MenuItemRadius}" Background="Transparent" Padding="{TemplateBinding Padding}">
+          <Border x:Name="bg" CornerRadius="8" Background="Transparent" Padding="{TemplateBinding Padding}">
             <DockPanel>
               <ContentPresenter ContentSource="Icon" Width="16" Height="16" Margin="0,0,8,0"
                                 VerticalAlignment="Center" HorizontalAlignment="Center"/>
@@ -541,18 +629,18 @@
     <Setter Property="Background" Value="{DynamicResource MicaSolid}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource BorderStrong}"/>
     <Setter Property="BorderThickness" Value="{DynamicResource SkinLine}"/>
-    <Setter Property="CornerRadius" Value="{DynamicResource PopupRadius}"/>
+    <Setter Property="CornerRadius" Value="12"/>
     <Setter Property="Padding" Value="6"/>
   </Style>
   <Style x:Key="TrayMenuItem" TargetType="Button">
     <Setter Property="Foreground" Value="{DynamicResource Text}"/>
     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
-          <Border x:Name="b" CornerRadius="{DynamicResource MenuItemRadius}" Padding="10,7" Background="{TemplateBinding Background}"
+          <Border x:Name="b" CornerRadius="8" Padding="10,7" Background="{TemplateBinding Background}"
                   BorderBrush="Transparent" BorderThickness="{DynamicResource SkinOutline}">
             <DockPanel>
               <TextBlock DockPanel.Dock="Left" Width="16" Margin="0,0,10,0" FontFamily="{DynamicResource IconFont}" FontSize="13"
@@ -565,10 +653,7 @@
               <Setter TargetName="b" Property="Background" Value="{DynamicResource CardHover}"/>
               <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Frame}"/>
             </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="b" Property="Background" Value="{DynamicResource CardHover}"/>
-              <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Frame}"/>
-            </Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.7"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -581,7 +666,7 @@
     <Setter Property="Height" Value="12"/>
     <Setter Property="Margin" Value="0,0,7,0"/>
     <Setter Property="Cursor" Value="Hand"/>
-    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource GlassFocus}"/>
     <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
     <Setter Property="Template">
       <Setter.Value>

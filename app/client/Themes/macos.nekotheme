@@ -8,8 +8,8 @@
     "en": "macOS Glass"
   },
   "description": {
-    "zh": "毛玻璃质感、红黄绿三键标题栏、胶囊按钮与 Apple 风格开关和菜单",
-    "en": "Frosted glass look, traffic-light title bars, capsule buttons and macOS menus"
+    "zh": "毛玻璃质感、黑白灰配青绿强调、红黄绿三键标题栏与胶囊按钮",
+    "en": "Frosted glass, black/white/grey with a teal accent, traffic-light title bars and capsule buttons"
   },
   "author": "nekodrop",
   "version": "1.0.0",
@@ -22,7 +22,7 @@
   "chrome": {
     "titleBar": "macos",
     "backdrop": "acrylic",
-    "corners": "round"
+    "corners": "roundSmall"
   },
   "geometry": {
     "cardRadius": 12,
@@ -35,34 +35,34 @@
     "buttonBorderThickness": 1
   },
   "accent": {
-    "light": "#007AFF",
-    "dark": "#0A84FF",
+    "light": "#0F766E",
+    "dark": "#2DD4BF",
     "lightOn": "#FFFFFF",
-    "darkOn": "#FFFFFF"
+    "darkOn": "#042422"
   },
   "swatch": {
     "type": "linear",
     "start": [0, 0],
     "end": [1, 1],
     "stops": [
-      { "color": "#5AC8FA", "offset": 0.0 },
-      { "color": "#007AFF", "offset": 0.55 },
-      { "color": "#5856D6", "offset": 1.0 }
+      { "color": "#5EEAD4", "offset": 0.0 },
+      { "color": "#0F766E", "offset": 0.55 },
+      { "color": "#134E4A", "offset": 1.0 }
     ]
   },
   "light": {
-    "Window": "#EEF2F8",
-    "Mica": "#E8EEF2F8",
-    "MicaSolid": "#F5F7FB",
-    "MicaAlt": "#F2F5FA",
+    "Window": "#F5F5F7",
+    "Mica": "#E8F5F5F7",
+    "MicaSolid": "#F5F5F7",
+    "MicaAlt": "#ECECF0",
     "Card": "#CCFFFFFF",
     "CardHover": "#F2FFFFFF",
-    "DialogSurface": "#FAFBFD",
+    "DialogSurface": "#FAFAFC",
     "RadarBg": {
       "type": "radial",
       "center": [0.5, 0.45],
       "from": "#FAFFFFFF",
-      "to": "#DAE6F4FF"
+      "to": "#DAE9ECEF"
     },
     "Border": "#1A000000",
     "BorderStrong": "#2A000000",
@@ -76,11 +76,11 @@
     "WarnBg": "#FFF3D6",
     "Error": "#FF3B30",
     "ErrorBg": "#FFEBEA",
-    "Sending": "#007AFF",
+    "Sending": "#0F766E",
     "Asking": "#FF9500",
     "AskingBg": "#FFF3DC",
     "AskDisc": "#FFCC00",
-    "SendDisc": "#E3F0FF",
+    "SendDisc": "#E3EEEE",
     "TrayOpenItemBg": "#E6FFFFFF"
   },
   "dark": {
@@ -94,7 +94,7 @@
     "RadarBg": {
       "type": "radial",
       "center": [0.5, 0.45],
-      "from": "#243A6EA8",
+      "from": "#24134E4A",
       "to": "#141C1C1E"
     },
     "Border": "#20FFFFFF",
@@ -109,12 +109,12 @@
     "WarnBg": "#28FF9F0A",
     "Error": "#FF453A",
     "ErrorBg": "#28FF453A",
-    "Sending": "#0A84FF",
+    "Sending": "#2DD4BF",
     "Asking": "#FF9F0A",
     "AskingBg": "#28FF9F0A",
     "AskDisc": "#38FF9F0A",
-    "SendDisc": "#2A0A84FF",
+    "SendDisc": "#2A2DD4BF",
     "TrayOpenItemBg": "#22FFFFFF"
   },
-  "relayPalette": ["#007AFF", "#34C759", "#FF9500", "#AF52DE"]
+  "relayPalette": ["#14B8A6", "#34C759", "#FF9500", "#AF52DE"]
 }

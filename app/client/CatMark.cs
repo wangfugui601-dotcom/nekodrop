@@ -8,9 +8,11 @@ using System.Xml.Linq;
 namespace NekoDrop;
 
 /// <summary>
-/// Scalable black cat mark for the manga themes, loaded directly from the
-/// embedded vector asset <c>app/assets/cat-mark.svg</c> so there is a single
-/// source of truth for the cat silhouette and eyes.
+/// Scalable device mark (laptop, phone and transfer ribbon) for the framed
+/// themes, loaded directly from the embedded vector asset
+/// <c>app/assets/cat-mark.svg</c> so there is a single source of truth for
+/// the silhouette. The parser only understands direct-child path, circle and
+/// ellipse elements with a solid fill, so the asset stays within that subset.
 /// </summary>
 public sealed class CatMark : FrameworkElement
 {

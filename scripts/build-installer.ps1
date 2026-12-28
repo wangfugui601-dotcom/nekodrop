@@ -29,6 +29,16 @@ $stage = Join-Path "$repo\build" $stageName
 if ($wpf -and -not (Test-Path -LiteralPath "$repo\app\client\NekoDrop.csproj" -PathType Leaf)) {
   throw 'This checkout does not contain the Phase 4 WPF rollback client.'
 }
+# Drop local-only icon: binary assets cannot travel through the GitHub
+# connector push, so they are stored base64 under app/assets/drop-icon-b64
+# and materialised here before anything embeds them.
+$iconB64 = "$repo\app\assets\drop-icon-b64"
+if (Test-Path $iconB64) {
+  foreach ($f in Get-ChildItem "$iconB64\*.b64") {
+    $dest = "$repo\app\assets\" + $f.Name.Substring(0, $f.Name.Length - 4)
+    [IO.File]::WriteAllBytes($dest, [Convert]::FromBase64String((Get-Content $f.FullName -Raw)))
+  }
+}
 $downloads = "$repo\build\downloads"
 $tools = Initialize-Toolchain
 foreach ($dir in "$repo\build", $stage) {

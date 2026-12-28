@@ -162,20 +162,48 @@ fn click<T: 'static>(
     cx: &mut Context<T>,
     f: impl Fn(&mut T, &mut Window, &mut Context<T>) + 'static,
 ) -> Stateful<Div> {
-    // Keep the label opaque; give filled controls a quiet edge on hover.
-    let mut d=d;
+    // Hover only softens opacity; a border here reads as a square tap frame.
     let filled=d.style().background.is_some();
-    let hover=if filled { d.hover(|s|s.border_color(rgb(SUB)).opacity(0.96)) }
+    let hover=if filled { d.hover(|s|s.opacity(0.96)) }
         else {d.hover(|s|s.opacity(0.8))};
     press(hover,id,cx,f)
 }
+// Press rebound: GPUI 0.2.2 has no transform on Div, so the dip-and-recover
+// is an opacity ease-out driven by a few timer notifies after mouse-down.
+thread_local! {
+    static PRESSED: std::cell::RefCell<std::collections::HashMap<usize, Instant>> =
+        std::cell::RefCell::new(std::collections::HashMap::new());
+}
+const PRESS_MS: f32 = 220.;
 fn press<T:'static>(
     d:Div,id:usize,cx:&mut Context<T>,
     f:impl Fn(&mut T,&mut Window,&mut Context<T>)+'static,
 )->Stateful<Div>{
-    d.id(("control", id))
+    let rebound = PRESSED.with(|m| {
+        m.borrow().get(&id).map(|t| t.elapsed().as_secs_f32() * 1000.)
+    }).filter(|ms| *ms < PRESS_MS)
+        .map(|ms| 0.86 + 0.14 * motion::ease(ms / PRESS_MS));
+    d.when_some(rebound, |d, opacity| d.opacity(opacity))
+        .id(("control", id))
         .cursor_pointer()
-        .active(|s|s.opacity(0.82))
+        .active(|s|s.opacity(0.88))
+        .on_mouse_down(MouseButton::Left, cx.listener(move |_, _, _, c| {
+            if !motion::enabled() { return; }
+            PRESSED.with(|m| {
+                let mut m = m.borrow_mut();
+                m.retain(|_, t| t.elapsed().as_secs_f32() * 1000. < PRESS_MS);
+                m.insert(id, Instant::now());
+            });
+            c.spawn(async move |weak, cx| {
+                for _ in 0..8 {
+                    cx.background_executor()
+                        .timer(std::time::Duration::from_millis(28))
+                        .await;
+                    if weak.update(cx, |_, cx| cx.notify()).is_err() { break; }
+                }
+            }).detach();
+            c.notify();
+        }))
         .on_click(cx.listener(move |s, _, w, c| {
             f(s, w, c);
             c.notify()
