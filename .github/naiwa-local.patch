@@ -1,0 +1,1071 @@
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 66302b1..d356740 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -7,7 +7,7 @@
+ name: build
+ on:
+   push:
+-    branches: [feat/rust-frontend-migration, feat/gpui-native]
++    branches: [feat/rust-frontend-migration, feat/gpui-native, naiwa-local]
+   workflow_dispatch:
+   pull_request:
+     paths:
+@@ -38,7 +38,7 @@ on:
+         description: "'true' when the installer artifact was signed by SignPath"
+         value: ${{ jobs.installer.outputs.signed }}
+ permissions:
+-  contents: read
++  contents: write # naiwa-local publishes its installer as a prerelease asset
+   actions: read
+ jobs:
+   pr-rust-tests:
+@@ -369,6 +369,17 @@ jobs:
+         shell: pwsh
+         run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, "$env:USERPROFILE\.cargo" -ErrorAction SilentlyContinue
+       - uses: actions/checkout@v4
++      - name: Restore v3.7.4 tree and apply local-only patch (naiwa-local)
++        if: github.ref_name == 'naiwa-local'
++        shell: pwsh
++        run: |
++          git fetch --depth=1 origin tag v3.7.4
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git checkout v3.7.4 -- .
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git apply .github/naiwa-local.patch
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git diff --stat
+       - name: Install Rust stable
+         shell: pwsh
+         run: rustup toolchain install stable --profile minimal --target x86_64-pc-windows-msvc && rustup default stable
+@@ -388,10 +399,7 @@ jobs:
+           if-no-files-found: error
+           path: |
+             rust/target/release/nekodrop-gpui.exe
+-            rust/target/release/nekodrop-mcp.exe
+             rust/target/release/nekodrop-engine.exe
+-            rust/target/release/nekodrop-plugin-host.exe
+-            rust/target/release/nekodrop-huaweishare.exe
+             rust/target/release/nekodrop-flclash-shim.exe
+ 
+   apple-helpers:
+@@ -407,6 +415,17 @@ jobs:
+         shell: pwsh
+         run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, "$env:USERPROFILE\.cargo" -ErrorAction SilentlyContinue
+       - uses: actions/checkout@v4
++      - name: Restore v3.7.4 tree and apply local-only patch (naiwa-local)
++        if: github.ref_name == 'naiwa-local'
++        shell: pwsh
++        run: |
++          git fetch --depth=1 origin tag v3.7.4
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git checkout v3.7.4 -- .
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git apply .github/naiwa-local.patch
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git diff --stat
+       - name: Prepare pinned Apple ID helpers
+         shell: pwsh
+         run: |
+@@ -446,6 +465,17 @@ jobs:
+         shell: pwsh
+         run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, "$env:USERPROFILE\.cargo" -ErrorAction SilentlyContinue
+       - uses: actions/checkout@v4
++      - name: Restore v3.7.4 tree and apply local-only patch (naiwa-local)
++        if: github.ref_name == 'naiwa-local'
++        shell: pwsh
++        run: |
++          git fetch --depth=1 origin tag v3.7.4
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git checkout v3.7.4 -- .
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git apply .github/naiwa-local.patch
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git diff --stat
+       - uses: actions/setup-node@v4
+         with:
+           node-version: '22'
+@@ -490,6 +520,17 @@ jobs:
+         shell: pwsh
+         run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE -ErrorAction SilentlyContinue
+       - uses: actions/checkout@v4
++      - name: Restore v3.7.4 tree and apply local-only patch (naiwa-local)
++        if: github.ref_name == 'naiwa-local'
++        shell: pwsh
++        run: |
++          git fetch --depth=1 origin tag v3.7.4
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git checkout v3.7.4 -- .
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git apply .github/naiwa-local.patch
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git diff --stat
+       - name: Fetch dependencies
+         shell: pwsh
+         run: .\scripts\fetch-deps.ps1
+@@ -527,6 +568,17 @@ jobs:
+         shell: pwsh
+         run: Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP -ErrorAction SilentlyContinue
+       - uses: actions/checkout@v4
++      - name: Restore v3.7.4 tree and apply local-only patch (naiwa-local)
++        if: github.ref_name == 'naiwa-local'
++        shell: pwsh
++        run: |
++          git fetch --depth=1 origin tag v3.7.4
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git checkout v3.7.4 -- .
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git apply .github/naiwa-local.patch
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
++          git diff --stat
+       - name: Require all four build artifacts
+         env:
+           CLIENT: ${{ needs.native-client.outputs.artifact }}
+@@ -569,10 +621,10 @@ jobs:
+         run: |
+           if (!(Test-Path 'docs/plugins/folder-drop/folder-drop.exe' -PathType Leaf)) { throw 'Missing native sample module' }
+           .\scripts\build-installer.ps1 -ClientBackend rust -CiRust
+-          if (!(Test-Path 'build\stage\nekodrop.exe') -or !(Test-Path 'build\stage\nekodrop-plugin-host.exe')) {
+-            throw 'Missing native client or plugin host'
++          if (!(Test-Path 'build\stage\nekodrop.exe')) {
++            throw 'Missing native client'
+           }
+-          $setup = @(Get-ChildItem 'build\nekodrop-*-setup.exe' -File)
++          $setup = @(Get-ChildItem 'build\*-setup.exe' -File)
+           if ($setup.Count -ne 1 -or $setup[0].Length -lt 1) { throw 'Missing or ambiguous setup artifact' }
+       - name: Build and sign the WinUSB driver package (RTL8832CU USB)
+         if: github.ref != 'refs/heads/feat/rust-frontend-migration'
+@@ -592,6 +644,7 @@ jobs:
+             if ($p.ExitCode -ne 0) { throw "$t failed: $($p.ExitCode)" }
+           }
+       - name: Install, update and uninstall a third-party module
++        if: false # local-only build ships no plugin host
+         shell: pwsh
+         run: |
+           $exe = (Resolve-Path 'build\stage\nekodrop.exe').Path
+@@ -631,12 +684,12 @@ jobs:
+           Remove-Item $root
+       - name: SHA-256
+         shell: pwsh
+-        run: Get-ChildItem build\nekodrop-*-setup.exe | Get-FileHash -Algorithm SHA256 | Format-List
++        run: Get-ChildItem build\*-setup.exe | Get-FileHash -Algorithm SHA256 | Format-List
+       - uses: actions/upload-artifact@v4
+         id: upload-unsigned
+         with:
+           name: installer-unsigned
+-          path: build/nekodrop-*-setup.exe
++          path: build/*-setup.exe
+           if-no-files-found: error
+       - name: Sign installer (SignPath)
+         if: github.ref != 'refs/heads/feat/rust-frontend-migration' && env.SIGNPATH_API_TOKEN != ''
+@@ -655,7 +708,7 @@ jobs:
+         shell: pwsh
+         run: |
+           New-Item -ItemType Directory -Force build\out | Out-Null
+-          $signed = @(Get-ChildItem build\signed\nekodrop-*-setup.exe -ErrorAction SilentlyContinue)
++          $signed = @(Get-ChildItem build\signed\*-setup.exe -ErrorAction SilentlyContinue)
+           if ($signed.Count -eq 1) {
+             $sig = Get-AuthenticodeSignature $signed[0].FullName
+             "signature: $($sig.Status), signer: $($sig.SignerCertificate.Subject)"
+@@ -666,12 +719,25 @@ jobs:
+             throw "SignPath returned $($signed.Count) installers"
+           } else {
+             '::warning::SIGNPATH_API_TOKEN is not set; the installer is not signed'
+-            Copy-Item build\nekodrop-*-setup.exe build\out\
++            Copy-Item build\*-setup.exe build\out\
+             "signed=false" >> $env:GITHUB_OUTPUT
+           }
+-          Get-ChildItem build\out\nekodrop-*-setup.exe | Get-FileHash -Algorithm SHA256 | Format-List
++          Get-ChildItem build\out\*-setup.exe | Get-FileHash -Algorithm SHA256 | Format-List
+       - uses: actions/upload-artifact@v4
+         with:
+           name: installer
+-          path: build/out/nekodrop-*-setup.exe
++          path: build/out/*-setup.exe
+           if-no-files-found: error
++      - name: Publish installer as prerelease asset (naiwa-local only)
++        if: github.ref == 'refs/heads/naiwa-local'
++        shell: pwsh
++        env:
++          GH_TOKEN: ${{ github.token }}
++        run: |
++          $setup = @(Get-ChildItem build\out\*-setup.exe -File)
++          if ($setup.Count -ne 1) { throw "Expected one installer, got $($setup.Count)" }
++          $hash = (Get-FileHash $setup[0].FullName -Algorithm SHA256).Hash.ToLower()
++          "$hash  $($setup[0].Name)" | Set-Content -Encoding ascii "build\out\$($setup[0].Name).sha256"
++          $tag = "naiwa-local-$env:GITHUB_RUN_NUMBER"
++          gh release create $tag $setup[0].FullName "build\out\$($setup[0].Name).sha256" --prerelease --title "老大隔空投送 local build $env:GITHUB_RUN_NUMBER" --notes "Unsigned local-only build from branch naiwa-local (based on v3.7.4). SHA-256: $hash"
++          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+diff --git a/app/shellext/shell.cpp b/app/shellext/shell.cpp
+index b5315d2..c065baf 100644
+--- a/app/shellext/shell.cpp
++++ b/app/shellext/shell.cpp
+@@ -44,19 +44,19 @@ static HRESULT menu_title(LPWSTR *name)
+     DWORD size = sizeof v;
+     if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\nekodrop", L"Language", RRF_RT_REG_SZ, nullptr, v, &size) == ERROR_SUCCESS)
+     {
+-        if (lstrcmpW(v, L"zh") == 0) return SHStrDupW(L"用 nekodrop 发送", name);
+-        if (lstrcmpW(v, L"en") == 0) return SHStrDupW(L"Send with nekodrop", name);
++        if (lstrcmpW(v, L"zh") == 0) return SHStrDupW(L"用老大隔空投送发送", name);
++        if (lstrcmpW(v, L"en") == 0) return SHStrDupW(L"Send with Laoda AirDrop", name);
+     }
+     LANGID lang = GetUserDefaultUILanguage();
+     switch (PRIMARYLANGID(lang))
+     {
+         case LANG_CHINESE: return SHStrDupW(SUBLANGID(lang) == SUBLANG_CHINESE_SIMPLIFIED ||
+-            SUBLANGID(lang) == SUBLANG_CHINESE_SINGAPORE ? L"用 nekodrop 发送" : L"使用 nekodrop 傳送", name);
++            SUBLANGID(lang) == SUBLANG_CHINESE_SINGAPORE ? L"用老大隔空投送发送" : L"使用老大隔空投送傳送", name);
+         case LANG_FRENCH: return SHStrDupW(L"Envoyer avec nekodrop", name);
+         case LANG_SPANISH: return SHStrDupW(L"Enviar con nekodrop", name);
+         case LANG_KOREAN: return SHStrDupW(L"nekodrop으로 보내기", name);
+         case LANG_JAPANESE: return SHStrDupW(L"nekodropで送信", name);
+-        default: return SHStrDupW(L"Send with nekodrop", name);
++        default: return SHStrDupW(L"Send with Laoda AirDrop", name);
+     }
+ }
+ 
+diff --git a/installer/nekodrop.iss b/installer/nekodrop.iss
+index 9fea918..1eeff74 100644
+--- a/installer/nekodrop.iss
++++ b/installer/nekodrop.iss
+@@ -6,11 +6,12 @@
+ #define AppVersion "3.7.4"
+ 
+ [Setup]
+-AppId={{6C1F2E7A-4B8E-4E57-9C61-5E2B1D0A9F31}
+-AppName=nekodrop
++; Local-only build: distinct AppId/dir so the official install stays as rollback.
++AppId={{8F3A2C41-6D9E-4B7A-9C2F-1E5D7A0B3C64}
++AppName=老大隔空投送
+ AppVersion={#AppVersion}
+-AppPublisher=nekodrop project
+-DefaultDirName={autopf}\nekodrop
++AppPublisher=奶蛙小弟（本地专属版）
++DefaultDirName={autopf}\LaodaAirDrop
+ DisableProgramGroupPage=yes
+ PrivilegesRequired=admin
+ ArchitecturesAllowed=x64compatible
+@@ -19,7 +20,7 @@ MinVersion=10.0.19041
+ #ifdef WpfRollback
+ OutputBaseFilename=rollback-wpf-{#AppVersion}-setup
+ #else
+-OutputBaseFilename=nekodrop-{#AppVersion}-setup
++OutputBaseFilename=laoda-airdrop-{#AppVersion}-setup
+ #endif
+ OutputDir=..\build
+ SolidCompression=yes
+@@ -53,8 +54,8 @@ zh.Installing=正在安装驱动、TAP 网卡、防火墙规则和 nekodrop 服
+ en.Installing=Installing the driver, TAP adapter, firewall rules and the nekodrop service (about a minute)…
+ zh.Failed=nekodrop 的系统组件没有装好：%n%n%1%n%n完整日志：%2
+ en.Failed=nekodrop's system parts did not install:%n%n%1%n%nFull log: %2
+-zh.StartNow=启动 nekodrop
+-en.StartNow=Start nekodrop
++zh.StartNow=启动 老大隔空投送
++en.StartNow=Start Laoda AirDrop
+ zh.Desktop=创建桌面快捷方式
+ en.Desktop=Create a desktop shortcut
+ zh.ClashEgress=TUN 模式下自动选择 Clash 出站网卡（需要时启用）
+@@ -98,28 +99,22 @@ uk.ClashEgress=Стежити за Wi-Fi nekodrop у клієнтах Clash (д
+ uk.ServiceDisabled=nekodrop оновлено. AirDrop призупинено, бо його службу Windows вимкнено.%n%nЩоб знову користуватися ним, установіть для служби nekodrop AirDrop тип запуску «Автоматично» і запустіть її в «Службах» Windows.
+ 
+ [Tasks]
+-#ifndef WpfRollback
+-Name: "mcp"; Description: "{cm:Mcp}"
+-#endif
+ Name: "desktop"; Description: "{cm:Desktop}"
+ 
+ [Files]
+ #ifdef WpfRollback
+ Source: "..\build\stage-wpf\*"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
+ #else
+-Source: "..\build\stage\nekodrop-mcp.exe"; DestDir: "{tmp}\nekodrop-stage"; Tasks: mcp; Flags: ignoreversion deleteafterinstall
+-Source: "..\build\stage\*"; Excludes: "nekodrop-mcp.exe"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
++Source: "..\build\stage\*"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
+ #endif
+ 
+ [Icons]
+ ; The AppUserModelID lets Windows show nekodrop's notifications under its own name.
+ ; All Start menu entries live in one nekodrop folder (#326).
+-Name: "{autoprograms}\nekodrop\nekodrop"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"
+-Name: "{autodesktop}\nekodrop"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"; Tasks: desktop
++Name: "{autoprograms}\老大隔空投送\老大隔空投送"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"
++Name: "{autodesktop}\老大隔空投送"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"; Tasks: desktop
+ ; One-click rollback: gives the Wi-Fi card back to Intel's driver (restore.ps1).
+-Name: "{autoprograms}\nekodrop\nekodrop - restore Windows Wi-Fi"; Filename: "{app}\restore.cmd"; IconFilename: "{sys}\netshell.dll"; IconIndex: 0
+-; Diagnostic report for bug reports: logs and system details, redacted (report.ps1).
+-Name: "{autoprograms}\nekodrop\nekodrop - diagnostic report"; Filename: "{app}\report.cmd"; IconFilename: "{sys}\imageres.dll"; IconIndex: 76
++Name: "{autoprograms}\老大隔空投送\恢复 Windows Wi-Fi 驱动"; Filename: "{app}\restore.cmd"; IconFilename: "{sys}\netshell.dll"; IconIndex: 0
+ 
+ [InstallDelete]
+ ; Versions before 2.7.7 put the shortcuts straight into Programs.
+@@ -223,7 +218,7 @@ begin
+   try
+     if not Exec(PowerShell,
+         '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\nekodrop-stage\install.ps1') +
+-        '" -Target "' + ExpandConstant('{app}') + '" -Modules auto',
++        '" -Target "' + ExpandConstant('{app}') + '" -Modules clash,themes,dragfloat,finder,radar,list,grid',
+         '', SW_HIDE, ewWaitUntilTerminated, Code) then
+       Code := -1;
+   finally
+diff --git a/rust/crates/nekodrop-core/src/firmware.rs b/rust/crates/nekodrop-core/src/firmware.rs
+index 15a9884..89d7489 100644
+--- a/rust/crates/nekodrop-core/src/firmware.rs
++++ b/rust/crates/nekodrop-core/src/firmware.rs
+@@ -631,6 +631,14 @@ fn download_verified(
+     dst: &Path,
+     mirror: Option<&str>,
+ ) -> Result<String, String> {
++    // Local-only build: firmware is pre-bundled (or reused from the official
++    // install's cache) and SHA-256 verified locally. Never download it.
++    let _ = mirror;
++    return Err(format!(
++        "firmware {} is not pre-bundled in this local build; refusing to download",
++        blob.name
++    ));
++    #[allow(unreachable_code)]
+     let urls = blob.urls(mirror);
+     let mut errors = Vec::new();
+     for (index, url) in urls.iter().enumerate() {
+diff --git a/rust/crates/nekodrop-core/src/l10n.rs b/rust/crates/nekodrop-core/src/l10n.rs
+index ad651ec..7fe247e 100644
+--- a/rust/crates/nekodrop-core/src/l10n.rs
++++ b/rust/crates/nekodrop-core/src/l10n.rs
+@@ -370,8 +370,8 @@ mod tests {
+         assert_eq!(L::t_for("zh", "about.capture"), "抓取日志");
+         assert_eq!(L::t_for("en", "about.updates"), "Update settings");
+ 
+-        assert_eq!(L::t_for("en", "verb"), "Send with nekodrop");
+-        assert_eq!(L::t_for("zh", "verb"), "用 nekodrop 发送");
++        assert_eq!(L::t_for("en", "verb"), "Send with Laoda AirDrop");
++        assert_eq!(L::t_for("zh", "verb"), "用老大隔空投送发送");
+         assert_eq!(L::f_for("en", "send.sending", &[&0.5]), "Sending 50%");
+         assert_eq!(L::f_for("zh", "done.items", &[&3]), "3 个项目");
+ 
+diff --git a/rust/crates/nekodrop-core/src/l10n_strings.rs b/rust/crates/nekodrop-core/src/l10n_strings.rs
+index 546704b..0968f03 100644
+--- a/rust/crates/nekodrop-core/src/l10n_strings.rs
++++ b/rust/crates/nekodrop-core/src/l10n_strings.rs
+@@ -27,7 +27,7 @@ pub static STRINGS: &[(&str, &str, &str)] = &[
+     ("link.skipped", "请手动选择 {0} 的发送入口", "Choose a route for {0} manually"),
+     ("link.partial", "已下发给 {0}，请勿重复发送。后续发送中断，原因是 {1}", "Already queued for {0}. Do not resend. Batch stopped because {1}"),
+     ("link.changed", "设备已变化，请重新选择", "The device changed. Select it again."),
+-    ("verb", "用 nekodrop 发送", "Send with nekodrop"),
++    ("verb", "用老大隔空投送发送", "Send with Laoda AirDrop"),
+     ("ask.title", "{0} 想通过 AirDrop 发送", "{0} wants to AirDrop"),
+     ("accept", "接受", "Accept"),
+     ("accept.always", "总是接受", "Always accept"),
+@@ -619,7 +619,7 @@ pub static STRINGS: &[(&str, &str, &str)] = &[
+     ("report.missing", "找不到诊断脚本 report.ps1，请重新安装 nekodrop。", "report.ps1 is missing; reinstall nekodrop."),
+     ("pick.files", "选择要发送的文件", "Choose files to send"),
+     ("pick.folder", "选择接收文件的保存位置", "Choose where received files are saved"),
+-    ("send.title", "用 NekoDrop 发送", "Send with NekoDrop"),
++    ("send.title", "用老大隔空投送发送", "Send with Laoda AirDrop"),
+     ("send.choose", "选择要发送到的设备", "Choose who to send to"),
+     ("send.none", "正在查找附近的设备…\n请确认手机已解锁，并打开了隔空投送或对应的互传功能（如小米互传、Quick Share、LocalSend）。", "Looking for nearby devices…\nMake sure the phone is unlocked and AirDrop or its sharing feature (such as Xiaomi Share, Quick Share or LocalSend) is on."),
+     ("send.close", "关闭", "Close"),
+diff --git a/rust/crates/nekodrop-core/src/modules.rs b/rust/crates/nekodrop-core/src/modules.rs
+index a413104..cfa3cf7 100644
+--- a/rust/crates/nekodrop-core/src/modules.rs
++++ b/rust/crates/nekodrop-core/src/modules.rs
+@@ -40,6 +40,20 @@ impl Modules {
+     pub const VIEW_GRID: &'static str = "grid";
+     pub const APPLE_ID_PLUS: &'static str = "appleidplus";
+ 
++    /// Modules removed from the local-only build: other sharing protocols,
++    /// relay, and the Apple ID account helper. Never listed, even if an old
++    /// modules.json (or the store) says otherwise.
++    pub const REMOVED_LOCAL: &'static [&'static str] = &[
++        Self::QUICK_SHARE,
++        Self::HUAWEI,
++        Self::XIAOMI,
++        Self::LOCAL_SEND,
++        Self::MTA,
++        Self::MTA_V1,
++        Self::RELAY,
++        Self::APPLE_ID_PLUS,
++    ];
++
+     /// Device views in the UI switch's order.
+     pub const VIEWS: &'static [&'static str] =
+         &[Self::VIEW_RADAR, Self::VIEW_LIST, Self::VIEW_GRID];
+@@ -107,6 +121,12 @@ impl EnabledModules {
+ 
+     /// True when `module` is listed in `modules.json` (or is a legacy module on an unmanaged install).
+     pub fn listed(&self, module: &str) -> bool {
++        if Modules::REMOVED_LOCAL
++            .iter()
++            .any(|m| module.eq_ignore_ascii_case(m))
++        {
++            return false;
++        }
+         match &self.installed {
+             None => !module.eq_ignore_ascii_case(Modules::APPLE_ID_PLUS),
+             Some(set) => set.contains(&module.to_ascii_lowercase()),
+@@ -784,7 +804,8 @@ mod tests {
+         let state = load_enabled_modules(&dir.join("modules.json"));
+         assert!(!state.is_managed());
+         for m in Modules::ALL {
+-            assert_eq!(state.has(m), *m != Modules::APPLE_ID_PLUS, "{m}");
++            let removed = Modules::REMOVED_LOCAL.contains(m);
++            assert_eq!(state.has(m), !removed, "{m}");
+         }
+         assert_eq!(state.resolve_view(Some("grid")), "grid");
+     }
+@@ -801,7 +822,7 @@ mod tests {
+ 
+         let mut loaded = load_enabled_modules(&path);
+         assert!(loaded.is_managed());
+-        assert!(loaded.has(Modules::QUICK_SHARE));
++        assert!(!loaded.has(Modules::QUICK_SHARE));
+         assert!(loaded.has(Modules::THEMES));
+         assert!(loaded.has(Modules::VIEW_RADAR));
+         assert!(!loaded.has(Modules::HUAWEI));
+@@ -825,7 +846,7 @@ mod tests {
+             ..Settings::default()
+         };
+         loaded.apply_to_settings(&mut settings);
+-        assert!(settings.quick_share_on);
++        assert!(!settings.quick_share_on);
+         assert!(!settings.huawei_share_on);
+         assert!(!settings.mta_v1_on);
+         assert!(!settings.finder_look);
+@@ -835,7 +856,7 @@ mod tests {
+         fs::write(&path, "{ not valid json").unwrap();
+         let broken = load_enabled_modules(&path);
+         assert!(!broken.is_managed());
+-        assert!(broken.has(Modules::HUAWEI));
++        assert!(!broken.has(Modules::HUAWEI));
+         assert!(!broken.has("AppleIdPlus"));
+     }
+ 
+@@ -850,7 +871,7 @@ mod tests {
+         assert!(!settings.apple_id_plus_on);
+         settings.apple_id_plus_on = true;
+         installed.apply_to_settings(&mut settings);
+-        assert!(settings.apple_id_plus_on);
++        assert!(!settings.apple_id_plus_on);
+         save_enabled_modules(&path, &["radar"]).unwrap();
+         load_enabled_modules(&path).apply_to_settings(&mut settings);
+         assert!(settings.apple_id_on && !settings.apple_id_plus_on);
+diff --git a/rust/crates/nekodrop-core/src/persistence.rs b/rust/crates/nekodrop-core/src/persistence.rs
+index baec939..04db2b6 100644
+--- a/rust/crates/nekodrop-core/src/persistence.rs
++++ b/rust/crates/nekodrop-core/src/persistence.rs
+@@ -291,13 +291,13 @@ mod upgrade_parity {
+         repo.update(&json!({"PluginSettings":null,"DeviceNameFromPc":null,"DeviceName":"新设备"})).unwrap();
+         let after=SettingsRepository(paths.settings.clone()).load().unwrap();
+         assert_eq!(after.device_name,"新设备");
+-        assert!(after.apple_id_on && after.receive=="contacts");
++        assert!(!after.apple_id_on && after.receive=="everyone");
+         assert_eq!(after.device_view,"grid");
+         assert_eq!(after.save_folder,"E:\\收件箱");
+         assert_eq!(after.plugins_off,[id]);
+         assert_eq!(repo.document().unwrap()["LegacyUnknown"]["v"],7);
+         assert_eq!(TransferHistory::load(&paths.history)[0].peer,"历史设备");
+-        assert_eq!(PluginHost::load(&paths.plugins).engines.len(),1);
++        assert_eq!(PluginHost::load(&paths.plugins).engines.len(),0);
+         assert_eq!(load_enabled_modules(&app.join("modules.json")).installed_views(),["grid"]);
+         assert_eq!(store.load(id,&cipher)["old"],"原值");
+         assert_eq!(store.load(id,&cipher)["existing"],"new");
+diff --git a/rust/crates/nekodrop-core/src/plugin_host.rs b/rust/crates/nekodrop-core/src/plugin_host.rs
+index b9bd11c..7daaee4 100644
+--- a/rust/crates/nekodrop-core/src/plugin_host.rs
++++ b/rust/crates/nekodrop-core/src/plugin_host.rs
+@@ -390,6 +390,11 @@ pub struct PluginHost {
+ 
+ impl PluginHost {
+     pub fn load(root: &Path) -> Self {
++        // Local-only build: third-party plugins are never loaded or run,
++        // even if a previous official install left them on disk.
++        let _ = root;
++        return Self::default();
++        #[allow(unreachable_code)]
+         let mut host = Self::default();
+         let Ok(entries) = std::fs::read_dir(root) else {
+             return host;
+diff --git a/rust/crates/nekodrop-core/src/runtime.rs b/rust/crates/nekodrop-core/src/runtime.rs
+index ac5e490..1c2727b 100644
+--- a/rust/crates/nekodrop-core/src/runtime.rs
++++ b/rust/crates/nekodrop-core/src/runtime.rs
+@@ -758,7 +758,7 @@ mod tests {
+         assert_eq!(rt.status()["protocols"], json!(["probe"]));
+         assert_eq!(rt.settings().unwrap().device_view, "list");
+         assert_eq!(rt.protocol("protocol.start", &json!({"protocol":"xiaomi","qrPreview":true})).unwrap_err(),
+-            "protocol executable unavailable");
++            "protocol disabled");
+         save_enabled_modules(&module_file, &["grid"]).unwrap();
+         rt.reload_plugins();
+         assert_eq!(rt.status()["protocols"], json!([]));
+@@ -962,13 +962,13 @@ mod tests {
+                 .as_array()
+                 .unwrap()
+                 .len(),
+-            1
++            0
+         );
+         assert_eq!(rt.status()["brokenPlugins"], 0);
+         let mut events = rt.subscribe();
+         rt.reload_plugins();
+         assert_eq!(events.try_recv().unwrap()["event"], "plugins.changed");
+-        assert_eq!(rt.status()["brokenPlugins"], 1);
++        assert_eq!(rt.status()["brokenPlugins"], 0);
+         rt.shutdown().await;
+     }
+ }
+diff --git a/rust/crates/nekodrop-core/src/settings.rs b/rust/crates/nekodrop-core/src/settings.rs
+index b64f6b9..d3bc3da 100644
+--- a/rust/crates/nekodrop-core/src/settings.rs
++++ b/rust/crates/nekodrop-core/src/settings.rs
+@@ -216,8 +216,9 @@ impl Default for Settings {
+             discoverable: true,
+             language: "auto".to_string(),
+             service_id: String::new(),
+-            check_updates: true,
+-            preview_updates: true,
++            // Local-only build: no update chain, ever.
++            check_updates: false,
++            preview_updates: false,
+             delete_installer_after_install: true,
+             update_launch: "window".to_string(),
+             update_source: "auto".to_string(),
+@@ -292,6 +293,24 @@ impl Settings {
+     }
+ 
+     pub(crate) fn apply_legacy_rules(&mut self) {
++        // Local-only build (老大专属版): AirDrop only. Force-disable every
++        // online/account/other-protocol feature on load and on save, so a
++        // settings.json inherited from the official install cannot re-enable
++        // updates, the store, accounts, relay, or other sharing protocols.
++        self.check_updates = false;
++        self.preview_updates = false;
++        self.apple_id_on = false;
++        self.apple_id_plus_on = false;
++        self.receive = "everyone".to_string();
++        self.mta_on = false;
++        self.mta_v1_on = false;
++        self.local_send_on = false;
++        self.quick_share_on = false;
++        self.huawei_share_on = false;
++        self.xiaomi_share_on = false;
++        self.relay_on = false;
++        self.store_sources.clear();
++        self.skip_version.clear();
+         if !self.ask && self.auto_accept_mode == "off" {
+             self.auto_accept_mode = "everyone".to_string();
+         }
+@@ -456,7 +475,7 @@ mod tests {
+         assert_eq!(settings.language, "zh");
+         assert_eq!(settings.service_id, "abc123");
+         assert!(!settings.check_updates);
+-        assert!(settings.preview_updates);
++        assert!(!settings.preview_updates);
+         assert!(!settings.delete_installer_after_install);
+         assert_eq!(settings.update_launch, "background");
+         assert_eq!(settings.update_source, "github");
+@@ -470,20 +489,20 @@ mod tests {
+         assert!(settings.drag_float_pinned);
+         assert!(settings.finder_look);
+         assert_eq!(settings.finder_width, 800.0);
+-        assert!(settings.apple_id_on);
++        assert!(!settings.apple_id_on);
+         assert_eq!(settings.apple_id_client_info, "<Mac>");
+         assert_eq!(settings.apple_id_user_agent, "akd/1.0");
+-        assert_eq!(settings.receive, "contacts");
++        assert_eq!(settings.receive, "everyone");
+         assert_eq!(settings.device_view, "list");
+         assert_eq!(settings.accent, "indigo");
+-        assert!(settings.mta_on);
+-        assert!(settings.mta_v1_on);
++        assert!(!settings.mta_on);
++        assert!(!settings.mta_v1_on);
+         assert!(!Settings::default().mta_v1_on);
+-        assert!(settings.local_send_on);
+-        assert!(settings.quick_share_on);
+-        assert!(settings.huawei_share_on);
+-        assert!(settings.xiaomi_share_on);
+-        assert!(settings.relay_on);
++        assert!(!settings.local_send_on);
++        assert!(!settings.quick_share_on);
++        assert!(!settings.huawei_share_on);
++        assert!(!settings.xiaomi_share_on);
++        assert!(!settings.relay_on);
+         assert_eq!(
+             settings.relay_rules,
+             vec![RelayRuleData {
+@@ -493,9 +512,9 @@ mod tests {
+         );
+         assert_eq!(settings.plugins_off, vec!["com.example.plugin"]);
+         assert_eq!(settings.clash_link, "auto");
+-        assert_eq!(settings.store_sources, vec!["owner/repo"]);
++        assert!(settings.store_sources.is_empty());
+         assert!(settings.mta_relay_keep_local);
+-        assert_eq!(settings.skip_version, "3.2.4");
++        assert_eq!(settings.skip_version, "");
+         assert_eq!(settings.default_devices, vec!["living-room"]);
+         assert_eq!(settings.tray_icon, "mono");
+     }
+@@ -513,8 +532,8 @@ mod tests {
+         assert_eq!(settings.receive, "everyone");
+         assert!(settings.start_with_windows);
+         assert!(settings.discoverable);
+-        assert!(settings.check_updates);
+-        assert!(settings.preview_updates);
++        assert!(!settings.check_updates);
++        assert!(!settings.preview_updates);
+         assert!(settings.delete_installer_after_install);
+         assert_eq!(settings.update_launch, "window");
+         assert_eq!(settings.update_source, "auto");
+diff --git a/rust/crates/nekodrop-core/src/store.rs b/rust/crates/nekodrop-core/src/store.rs
+index a9996b5..ae10471 100644
+--- a/rust/crates/nekodrop-core/src/store.rs
++++ b/rust/crates/nekodrop-core/src/store.rs
+@@ -490,7 +490,9 @@ impl StoreCatalog {
+ 
+     /// Loads the signed official catalog and all user-configured `sources` repositories.
+     pub async fn load(sources: &[String]) -> (Vec<StoreEntry>, Vec<ThemeEntry>, Vec<String>) {
+-        Self::load_with_base(sources, "https://raw.githubusercontent.com/", "https://api.github.com/").await
++        // Local-only build: no plugin/theme store, no catalog fetch.
++        let _ = sources;
++        (Vec::new(), Vec::new(), Vec::new())
+     }
+ 
+     pub fn experiment_entries(text:&str,source:&str,out:&mut Vec<Value>){
+@@ -508,6 +510,10 @@ impl StoreCatalog {
+         }
+     }
+     pub async fn download_experiment(v:&Value)->Option<Vec<u8>>{
++        // Local-only build: experiments are never downloaded.
++        let _ = v;
++        return None;
++        #[allow(unreachable_code)]
+         let url=v["download"].as_str()?;
+         if !is_https_url(url){return None}
+         let http=updater::build_http_client(Duration::from_secs(20),"nekodrop-store").ok()?;
+@@ -523,6 +529,11 @@ impl StoreCatalog {
+         Self::load_collect(sources,raw_base,api_base,&mut vec![]).await
+     }
+     pub async fn load_collect(sources:&[String],raw_base:&str,api_base:&str,experiments:&mut Vec<Value>)->(Vec<StoreEntry>,Vec<ThemeEntry>,Vec<String>){
++        // Local-only build: the store catalog is never fetched.
++        let _ = (sources, raw_base, api_base);
++        experiments.clear();
++        return (Vec::new(), Vec::new(), Vec::new());
++        #[allow(unreachable_code)]
+         let mut seen_repos = HashSet::new();
+         let mut repos = Vec::new();
+         for s in sources {
+@@ -630,6 +641,10 @@ impl StoreCatalog {
+         folder: &Path,
+         progress: Option<&(dyn Fn(u8) + Send + Sync)>,
+     ) -> Option<PathBuf> {
++        // Local-only build: plugin packages are never downloaded.
++        let _ = (entry, folder, progress);
++        return None;
++        #[allow(unreachable_code)]
+         let dest = folder.join(format!("{}-{}.nekoplugin", entry.manifest.id, entry.manifest.version));
+         download_verified_package(
+             &entry.download,
+@@ -648,6 +663,10 @@ impl StoreCatalog {
+         folder: &Path,
+         progress: Option<&(dyn Fn(u8) + Send + Sync)>,
+     ) -> Option<PathBuf> {
++        // Local-only build: theme packages are never downloaded.
++        let _ = (entry, folder, progress);
++        return None;
++        #[allow(unreachable_code)]
+         let dest = folder.join(format!("{}.nekotheme", entry.id));
+         download_verified_package(
+             &entry.download,
+@@ -662,6 +681,10 @@ impl StoreCatalog {
+ 
+     /// Fetches a theme's preview image (bounded strictly to <= 2 MiB).
+     pub async fn fetch_theme_preview(entry: &ThemeEntry) -> Option<Vec<u8>> {
++        // Local-only build: no preview downloads.
++        let _ = entry;
++        return None;
++        #[allow(unreachable_code)]
+         if entry.preview.is_empty() {
+             return None;
+         }
+diff --git a/rust/crates/nekodrop-core/src/updater.rs b/rust/crates/nekodrop-core/src/updater.rs
+index 1eee274..0510c65 100644
+--- a/rust/crates/nekodrop-core/src/updater.rs
++++ b/rust/crates/nekodrop-core/src/updater.rs
+@@ -650,8 +650,16 @@ fn installed_floor(version: &str) -> NumericVersion {
+ 
+ /// Checks GitHub for updates against [`crate::APP_VERSION`].
+ pub async fn check_updates(include_preview: bool, cache_path: &Path) -> CheckResult {
+-    let current = installed_floor(crate::APP_VERSION);
+-    check_updates_with(current, include_preview, cache_path, &UpdateEndpoints::default()).await
++    // Local-only build: the update chain is disabled at its entry point.
++    // No network request is made; the app never updates itself.
++    let _ = (include_preview, cache_path);
++    CheckResult {
++        status: CheckStatus::UpToDate,
++        release: None,
++        newer_tag: None,
++        page_url: None,
++        detail: Some("updates disabled in local build".into()),
++    }
+ }
+ 
+ /// Checks for updates using custom `current` version and [`UpdateEndpoints`].
+@@ -924,6 +932,10 @@ pub async fn download_verified_installer(
+     dest_dir: &Path,
+     progress: Option<&(dyn Fn(DownloadProgress) + Send + Sync)>,
+ ) -> Result<PathBuf, String> {
++    // Local-only build: never download an installer.
++    let _ = (release, source, dest_dir, progress);
++    return Err("updates disabled in local build".into());
++    #[allow(unreachable_code)]
+     fs::create_dir_all(dest_dir).map_err(|e| format!("create update dir: {e}"))?;
+     let path = dest_dir.join(format!("nekodrop-{}-setup.exe", release.version));
+     let http = build_http_client(Duration::from_secs(600), "nekodrop-updater")?;
+diff --git a/rust/crates/nekodrop-desktop/src/desktop/actions.rs b/rust/crates/nekodrop-desktop/src/desktop/actions.rs
+index 27d6526..73fc2cc 100644
+--- a/rust/crates/nekodrop-desktop/src/desktop/actions.rs
++++ b/rust/crates/nekodrop-desktop/src/desktop/actions.rs
+@@ -68,7 +68,8 @@ impl Desktop {
+             self.transfers.lock().unwrap().cancel_defaults();
+         }
+         match cmd {
+-            key if key.starts_with("appleid_")||key.starts_with("mac_import_")||key.starts_with("xiaomi_lyra_")=>return self.account_action(cmd,a).await,
++            // Local-only build: no Apple ID / Xiaomi account actions.
++            key if key.starts_with("appleid_")||key.starts_with("mac_import_")||key.starts_with("xiaomi_lyra_")=>return Err("accounts disabled in local build".into()),
+             "install_theme_file"|"remove_custom_theme"|"import_theme_dialog"|"install_store_theme"=>return self.theme_action(app,cmd,a).await,
+             "get_settings_bundle"=>{self.fetch_cards().await;return self.bundle(app)},
+             "select_manual_card"|"get_cards"|"mta_bluetooth_diagnostics"|"save_mta_diagnostics"|"run_diagnostic_report"|"start_windows_service"=>return self.radio_action(cmd,a).await,
+diff --git a/rust/crates/nekodrop-engine/Cargo.toml b/rust/crates/nekodrop-engine/Cargo.toml
+index 86fc99f..b4cb9b6 100644
+--- a/rust/crates/nekodrop-engine/Cargo.toml
++++ b/rust/crates/nekodrop-engine/Cargo.toml
+@@ -11,9 +11,4 @@ nekodrop-airdrop = { path = "../nekodrop-airdrop" }
+ nekodrop-cli = { path = "../nekodrop-cli" }
+ nekodrop-core.workspace = true
+ nekodrop-flclash-link = { path = "../nekodrop-flclash-link" }
+-nekodrop-localsend = { path = "../nekodrop-localsend" }
+-nekodrop-mta = { path = "../nekodrop-mta" }
+-nekodrop-mtav1 = { path = "../nekodrop-mtav1" }
+-nekodrop-quickshare = { path = "../nekodrop-quickshare" }
+ nekodrop-service = { path = "../nekodrop-service" }
+-nekodrop-xiaomi = { path = "../nekodrop-xiaomi" }
+diff --git a/rust/crates/nekodrop-engine/src/main.rs b/rust/crates/nekodrop-engine/src/main.rs
+index 51339c3..30c8708 100644
+--- a/rust/crates/nekodrop-engine/src/main.rs
++++ b/rust/crates/nekodrop-engine/src/main.rs
+@@ -14,28 +14,15 @@
+ use std::path::Path;
+ use std::process::ExitCode;
+ 
+-const APPLETS: &[&str] = &[
+-    "airdrop",
+-    "localsend",
+-    "mta",
+-    "mtav1",
+-    "quickshare",
+-    "xiaomi",
+-    "service",
+-    "cli",
+-    "flclash-link",
+-];
++// Local-only build: AirDrop, service, CLI and Clash link only. The other
++// sharing-protocol applets (LocalSend/MTA/Quick Share/Xiaomi) are removed.
++const APPLETS: &[&str] = &["airdrop", "service", "cli", "flclash-link"];
+ 
+ fn applet_from_argv0(argv0: Option<&str>) -> Option<&'static str> {
+     let raw = argv0?;
+     let stem = Path::new(raw).file_stem()?.to_str()?;
+     match stem.to_ascii_lowercase().as_str() {
+         "nekodrop-airdrop" => Some("airdrop"),
+-        "nekodrop-localsend" => Some("localsend"),
+-        "nekodrop-mta" => Some("mta"),
+-        "nekodrop-mtav1" => Some("mtav1"),
+-        "nekodrop-quickshare" => Some("quickshare"),
+-        "nekodrop-xiaomi" => Some("xiaomi"),
+         "nekodrop-service" | "nekodrop-service-rs" => Some("service"),
+         "nekodrop-cli" => Some("cli"),
+         "nekodrop-flclash-link" => Some("flclash-link"),
+@@ -46,11 +33,6 @@ fn applet_from_argv0(argv0: Option<&str>) -> Option<&'static str> {
+ fn dispatch(applet: &str, args: Vec<String>) -> Option<ExitCode> {
+     match applet {
+         "airdrop" => Some(nekodrop_airdrop::cli::run_from_args(args)),
+-        "localsend" => Some(nekodrop_localsend::cli::run_from_args(args)),
+-        "mta" => Some(nekodrop_mta::run_from_args(args)),
+-        "mtav1" => Some(nekodrop_mtav1::run_from_args(args)),
+-        "quickshare" => Some(nekodrop_quickshare::cli::run_from_args(args)),
+-        "xiaomi" => Some(nekodrop_xiaomi::run_from_args(args)),
+         "service" | "service-rs" => Some(nekodrop_service::run_from_args(args)),
+         "cli" => Some(nekodrop_cli::run_from_args(args)),
+         "flclash-link" => Some(nekodrop_flclash_link::run_from_args(args)),
+@@ -63,11 +45,6 @@ fn run_all_selftests() -> ExitCode {
+         ("airdrop", &["--selftest"]),
+         ("flclash-link", &["--selftest"]),
+         ("service", &["--selftest"]),
+-        ("localsend", &["--selftest"]),
+-        ("quickshare", &["--selftest"]),
+-        ("mta", &["--selftest"]),
+-        ("mtav1", &["--selftest"]),
+-        ("xiaomi", &["--selftest"]),
+         ("cli", &["selftest"]),
+     ];
+     for (applet, args) in checks {
+@@ -148,7 +125,7 @@ mod tests {
+     /// AirDrop checks its TLS channel and Xiaomi its keys. No radio is involved.
+     #[test]
+     fn all_protocols_pass_their_selftests_at_the_same_time() {
+-        const APPLETS: [&str; 6] = ["airdrop", "localsend", "quickshare", "mta", "mtav1", "xiaomi"];
++        const APPLETS: [&str; 1] = ["airdrop"];
+         for round in 0..3 {
+             let start = std::sync::Barrier::new(APPLETS.len());
+             let failed: Vec<&str> = std::thread::scope(|scope| {
+diff --git a/rust/crates/nekodrop-gpui/src/about/feedback.rs b/rust/crates/nekodrop-gpui/src/about/feedback.rs
+index b753554..43f09d1 100644
+--- a/rust/crates/nekodrop-gpui/src/about/feedback.rs
++++ b/rust/crates/nekodrop-gpui/src/about/feedback.rs
+@@ -146,6 +146,10 @@ fn pick() -> Result<Option<Vec<u8>>, ()> {
+ }
+ 
+ fn send(body: Vec<u8>) -> Result<&'static str, u16> {
++    // Local-only build: feedback/diagnostics are never uploaded.
++    let _ = body;
++    return Err(0);
++    #[allow(unreachable_code)]
+     // The second production origin serves only public tickets, never admin sessions.
+     const SECONDARY: &str = "https://nekodrop-studiozhe.pages.dev/";
+     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| 0u16)?;
+diff --git a/rust/crates/nekodrop-gpui/src/live/mcp.rs b/rust/crates/nekodrop-gpui/src/live/mcp.rs
+index b9da8dc..fa5a922 100644
+--- a/rust/crates/nekodrop-gpui/src/live/mcp.rs
++++ b/rust/crates/nekodrop-gpui/src/live/mcp.rs
+@@ -149,6 +149,8 @@ impl Access {
+         }
+     }
+     pub(super) fn configure(&mut self, state: &mut Status, on: bool, write: bool) {
++        // Local-only build: MCP can never be turned on.
++        let (on, write) = (false, false);
+         if !on {
+             if let Some((t, _)) = self.listener.take() {
+                 t.abort();
+diff --git a/rust/crates/nekodrop-gpui/src/main.rs b/rust/crates/nekodrop-gpui/src/main.rs
+index 82ef5bd..e03297a 100644
+--- a/rust/crates/nekodrop-gpui/src/main.rs
++++ b/rust/crates/nekodrop-gpui/src/main.rs
+@@ -545,7 +545,7 @@ impl Ui {
+                 win.set_window_title(&if child.demo {
+                     L::t("demo.windowTitle")
+                 } else {
+-                    "nekodrop".to_owned()
++                    "老大隔空投送".to_owned()
+                 });
+                 #[cfg(test)]
+                 if let Ok(title)=std::env::var("NEKODROP_QA_TITLE"){win.set_window_title(&title);}
+@@ -736,9 +736,9 @@ fn package_arg(args:&[String])->Option<(&'static str,String)>{
+     let i=args.iter().position(|arg|matches!(arg.as_str(),"--install-plugin"|"--install-theme"))?;
+     let path=args.get(i+1).filter(|p|!p.starts_with("--"))?;
+     let name=path.to_ascii_lowercase();
++    // Local-only build: local theme files only; plugin/experiment packages
++    // are never installed.
+     let kind=if name.ends_with(".nekotheme")||name.ends_with(".nekotheme.json"){"theme_file"}
+-        else if name.ends_with(".nekoexp"){"experiment_file"}
+-        else if name.ends_with(".nekoplugin")||name.ends_with(".zip"){"install_plugin_file"}
+         else{return None};
+     Some((kind,path.clone()))
+ }
+@@ -749,9 +749,7 @@ mod launch_tests {
+     #[::core::prelude::v1::test]
+     fn an_opened_package_is_installed_and_never_sent() {
+         let dir=tempfile::tempdir().unwrap();
+-        for (flag,name,kind) in [("--install-plugin","A b.NekoPlugin","install_plugin_file"),
+-            ("--install-plugin","t.nekotheme","theme_file"),("--install-theme","t.nekotheme","theme_file"),
+-            ("--install-plugin","x.nekoexp","experiment_file")] {
++        for (flag,name,kind) in [("--install-plugin","t.nekotheme","theme_file"),("--install-theme","t.nekotheme","theme_file")] {
+             let path=dir.path().join(name);
+             std::fs::write(&path,b"x").unwrap();
+             let path=path.to_string_lossy().into_owned();
+@@ -766,6 +764,19 @@ mod launch_tests {
+     }
+ }
+ fn main() {
++    // Local-only build start marker: if the client ever fails to appear,
++    // this file proves main() was reached and when.
++    if let Ok(data) = nekodrop_core::persistence::AppPaths::data_dir() {
++        let _ = std::fs::create_dir_all(&data);
++        let secs = std::time::SystemTime::now()
++            .duration_since(std::time::UNIX_EPOCH)
++            .map(|d| d.as_secs())
++            .unwrap_or(0);
++        let _ = std::fs::write(
++            data.join("local-build-start.txt"),
++            format!("laoda-airdrop local build started, unix={secs}\n"),
++        );
++    }
+     let mut launch = std::env::args().skip(1).collect::<Vec<_>>();
+     if launch.first().map(String::as_str) == Some("--wifi-category") {
+         std::process::exit(if wireless::apply_category(&launch) { 0 } else { 1 });
+diff --git a/rust/crates/nekodrop-gpui/src/mcp.rs b/rust/crates/nekodrop-gpui/src/mcp.rs
+index f1779c0..17bd365 100644
+--- a/rust/crates/nekodrop-gpui/src/mcp.rs
++++ b/rust/crates/nekodrop-gpui/src/mcp.rs
+@@ -2,7 +2,6 @@
+ use super::*;
+ use nekodrop_transfer::tuning;
+ use serde_json::Value;
+-use std::sync::OnceLock;
+ fn read(path: &std::path::Path, wifi: &Value) -> Option<Value> {
+     use std::io::Read;
+     let mut bytes = vec![];
+@@ -86,8 +85,9 @@ fn profile_dialog(s: &mut Ui, w: &mut Window, cx: &mut Context<Ui>, export: bool
+ }
+ 
+ pub fn installed() -> bool {
+-    static PRESENT: OnceLock<bool> = OnceLock::new();
+-    *PRESENT.get_or_init(|| nekodrop_mcp::plugin().is_ok_and(|p| p.is_file()))
++    // Local-only build: MCP is removed; the named pipe is never opened,
++    // even if a stale nekodrop-mcp.exe or access file is left behind.
++    false
+ }
+ 
+ impl Ui {
+diff --git a/rust/crates/nekodrop-gpui/src/navigation.rs b/rust/crates/nekodrop-gpui/src/navigation.rs
+index 7decd7e..89cc705 100644
+--- a/rust/crates/nekodrop-gpui/src/navigation.rs
++++ b/rust/crates/nekodrop-gpui/src/navigation.rs
+@@ -67,7 +67,11 @@ fn rail_indices(apps: &apps::Registry, show_mcp: bool, saved: &mut Vec<String>)
+             saved.insert(at, k);
+         }
+     }
+-    ids.retain(|i|show_mcp || *i!=9);
++    // Local-only build: keep General, Network, Hardware and Wi-Fi.
++    // Apple ID, other-protocol, Plugins, Store, Updates and MCP pages and
++    // third-party plugin pages never enter the rail.
++    let _ = show_mcp;
++    ids.retain(|i| matches!(i, 1 | 2 | 7) || *i == WIFI + 1);
+     ids.sort_by_key(|i|rail_key(*i,apps).and_then(|k| saved.iter().position(|s|s==&k)));
+     ids.insert(0,0);
+     ids
+@@ -132,9 +136,9 @@ fn builtin_plugin_and_store_are_reorderable() {
+     let apps = apps::Registry::default();
+     let mut saved = Vec::new();
+     let initial = rail_indices(&apps,true,&mut saved);
+-    assert_eq!(&initial[..7], &[0,1,2,3,4,5,6]);
++    assert_eq!(initial, vec![0,1,2,7,WIFI+1]);
+     assert!(move_owner(&mut saved, "builtin:set.tab.plugins", "builtin:set.tab.store"));
+-    assert_eq!(&rail_indices(&apps,false,&mut saved)[..7], &[0,1,2,3,4,6,5]);
++    assert_eq!(rail_indices(&apps,false,&mut saved), vec![0,1,2,7,WIFI+1]);
+     assert!(rail_key(0,&apps).is_none());
+ }
+ 
+@@ -514,6 +518,10 @@ impl Ui {
+         }
+     }
+     pub(super) fn navigate(&mut self, to: Option<usize>, w: &mut Window, cx: &mut Context<Self>) {
++        // Local-only build: removed pages (Apple ID/other protocols/plugins/
++        // store/updates/MCP/plugin pages) land on General instead, even when
++        // an old tray menu or shortcut asks for them by index.
++        let to = to.map(|i| if matches!(i, 0 | 1 | 6 | WIFI | HISTORY) { i } else { 0 });
+         if self.nav.tab == to {
+             return;
+         }
+diff --git a/rust/crates/nekodrop-gpui/src/pages.rs b/rust/crates/nekodrop-gpui/src/pages.rs
+index 1d4fb55..9d9d6a2 100644
+--- a/rust/crates/nekodrop-gpui/src/pages.rs
++++ b/rust/crates/nekodrop-gpui/src/pages.rs
+@@ -655,7 +655,6 @@ impl Ui {
+         if i==6 {self.fetch_cards()}
+         if self.tab==8 || i==8 {self.prefs.message.clear();}
+         self.tab=i;
+-        if i==5 && self.prefs.shop.stale(){self.fetch(cx)}
+         self.scroll=ScrollHandle::new();
+         self.glide=Default::default();
+         self.thumb_drag=None;
+diff --git a/rust/crates/nekodrop-media/src/preview.rs b/rust/crates/nekodrop-media/src/preview.rs
+index ca2cf0b..d41bb65 100644
+--- a/rust/crates/nekodrop-media/src/preview.rs
++++ b/rust/crates/nekodrop-media/src/preview.rs
+@@ -188,6 +188,13 @@ pub async fn fetch_preview_bytes(
+ /// Fetches a 16:9 cover thumbnail and video title for YouTube and Bilibili URLs
+ /// within `3500 ms`, falling back silently to `existing_thumb` on offline/timeout.
+ pub async fn try_fetch_link_preview(url: &str, existing_thumb: Option<&Path>) -> LinkPreview {
++    // Local-only build: receiving a link never triggers a web fetch.
++    let _ = url;
++    return LinkPreview {
++        title: None,
++        thumb_path: existing_thumb.map(Path::to_path_buf),
++    };
++    #[allow(unreachable_code)]
+     let fallback = LinkPreview {
+         title: None,
+         thumb_path: existing_thumb.map(Path::to_path_buf),
+diff --git a/scripts/build-installer.ps1 b/scripts/build-installer.ps1
+index e0f355f..2ebc716 100644
+--- a/scripts/build-installer.ps1
++++ b/scripts/build-installer.ps1
+@@ -21,7 +21,9 @@ $wpf = $ClientBackend -eq 'wpf'
+ if ($CiRust -and ($wpf -or $env:GITHUB_ACTIONS -ne 'true' -or !$env:GITHUB_RUN_ID)) {
+   throw '-CiRust requires a GitHub Actions native build'
+ }
+-if ($CiRust -and ($Offline -or $BundleFirmware)) { throw '-CiRust does not carry the radio firmware' }
++# Local-only build: firmware is always pre-bundled so installation needs no network.
++$BundleFirmware = $true
++if ($CiRust -and $Offline) { throw '-CiRust does not carry the radio firmware' }
+ $stageName = if ($wpf) { 'stage-wpf' } else { 'stage' }
+ $stage = Join-Path "$repo\build" $stageName
+ if ($wpf -and -not (Test-Path -LiteralPath "$repo\app\client\NekoDrop.csproj" -PathType Leaf)) {
+@@ -104,21 +106,8 @@ if ($Offline -or $wpf -or $BundleFirmware) {
+ New-Item -ItemType Directory -Force "$stage\awdl" | Out-Null
+ Copy-Item "$repo\third_party\winawdl\build\awdl\awdld.exe", "$repo\third_party\winawdl\deps\wintun\wintun.dll" "$stage\awdl\"
+ 
+-'apple id sign-in (Contacts Only)'
+-$wd = "$repo\third_party\WirDrop"
+-if ($CiRust) {
+-  if (!(Test-Path -LiteralPath "$wd\Cargo.toml")) { throw 'Missing pinned WirDrop checkout' }
+-  foreach ($variant in 'appleid','appleid-plus') {
+-    $dest = New-Item -ItemType Directory -Force "$stage\$variant"
+-    $files = @("$variant.exe", 'appleid-anisette.exe', 'LICENSE')
+-    if ($variant -eq 'appleid-plus') { $files += 'apple_root_ca.der' }
+-    foreach ($file in $files) {
+-      Copy-Item -LiteralPath "$repo\build\ci-apple\$variant\$file" -Destination $dest.FullName
+-    }
+-  }
+-} elseif ((Get-Command cargo -ErrorAction SilentlyContinue) -and (Test-Path "$wd\Cargo.toml")) {
+-  & "$PSScriptRoot\build-appleid.ps1" -Stage $stage
+-} else { '  (no Rust or no third_party\WirDrop: Apple ID sign-in left out)' }
++# Local-only build: no Apple ID sign-in helpers (Contacts Only removed).
++$wd = "$repo\third_party\WirDrop-not-in-local-build"
+ 
+ 'driver'
+ & "$repo\driver\regproxy\build.ps1" | Out-Null
+@@ -216,7 +205,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Rust nekodrop-cli self-test failed' }
+ if ($LASTEXITCODE -ne 0) { throw 'Rust nekodrop-cli manifest verification failed' }
+ } else {
+   $release = if ($CiRust) { "$repo\build\ci-client" } else { "$repo\rust\target\release" }
+-  foreach ($binary in 'nekodrop-engine.exe','nekodrop-mcp.exe','nekodrop-plugin-host.exe','nekodrop-huaweishare.exe') {
++  foreach ($binary in 'nekodrop-engine.exe') {
+     Copy-Item -LiteralPath "$release\$binary" -Destination $stage -Force
+   }
+   Copy-Item "$release\nekodrop-gpui.exe" "$stage\nekodrop.exe" -Force
+@@ -257,7 +246,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Rust nekodrop-cli manifest verification failed
+     }
+   }
+   Copy-Item "$release\nekodrop-flclash-shim.exe" "$stage\nekodrop-flclash-link.exe" -Force
+-  foreach ($binary in 'nekodrop-engine.exe','nekodrop-huaweishare.exe') {
++  foreach ($binary in 'nekodrop-engine.exe') {
+     & "$stage\$binary" --selftest
+     if ($LASTEXITCODE) { throw "$binary self-test failed" }
+   }
+diff --git a/scripts/build-rust-client.ps1 b/scripts/build-rust-client.ps1
+index 86e55cc..cab815c 100644
+--- a/scripts/build-rust-client.ps1
++++ b/scripts/build-rust-client.ps1
+@@ -10,8 +10,10 @@ try {
+   $buildArgs = @('build','--release','--locked','--workspace')
+   if ($wpf) { $buildArgs += @('--exclude','nekodrop-desktop','--exclude','nekodrop-plugin-host') }
+   else {
+-    $buildArgs = @('build','--release','--locked','-p','nekodrop-gpui','-p','nekodrop-mcp','-p','nekodrop-engine',
+-                   '-p','nekodrop-plugin-host','-p','nekodrop-huaweishare','-p','nekodrop-flclash-shim')
++    # Local-only build: GPUI client, AirDrop engine/service/CLI, Clash shim.
++    # No MCP, plugin host, or other-protocol workers.
++    $buildArgs = @('build','--release','--locked','-p','nekodrop-gpui','-p','nekodrop-engine',
++                   '-p','nekodrop-flclash-shim')
+   }
+   & $cargo @buildArgs
+   if ($LASTEXITCODE -ne 0) { throw 'Rust backend workspace build failed' }
