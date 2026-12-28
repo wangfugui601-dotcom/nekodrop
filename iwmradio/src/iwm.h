@@ -300,17 +300,14 @@ private:
   bool send_mcc_update(const char alpha2[2]);
   bool send_mcast_filter_pass_all();
   bool send_mac_power();
-  bool send_mac_power_for(uint32_t mac_id_and_color);
-  bool send_time_quota(bool with_sta_binding = false);
+  bool send_time_quota();
   bool disable_beacon_filter();
   bool send_scan_config();
 
-  /* Wi-Fi station helpers (BSS_STA on MAC 0; shares PHY 0/binding 0 on same
-   * channel or uses PHY 1/binding 1 for cross-channel concurrency). */
+  /* Wi-Fi station helpers (BSS_STA on MAC 1/0 sharing PHY 0 with the listener) */
   bool send_mac_ctxt_sta(uint32_t action, const StaParams &p, bool associated, uint16_t aid, uint16_t bi,
                          uint8_t dtim_period);
   bool send_binding_shared(bool with_sta);
-  bool send_binding_sta(uint32_t action, uint8_t channel);
   bool add_sta_self(const StaParams &p, bool associated);
   bool send_sta_protect_session();
   bool sta_unprotect_session();
@@ -496,7 +493,6 @@ private:
   uint32_t _scan_uid = 0;
   bool _sta_mac_added = false;
   bool _sta_binding_added = false;
-  bool _sta_shared_binding = false;
   bool _sta_leave_pending = false;
   struct PendingStaBa { bool add = false; unsigned tid = 0; uint16_t ssn = 0, window = 0; };
   std::deque<PendingStaBa> _sta_ba_pending;

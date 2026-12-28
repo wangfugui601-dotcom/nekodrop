@@ -10,8 +10,10 @@ try {
   $buildArgs = @('build','--release','--locked','--workspace')
   if ($wpf) { $buildArgs += @('--exclude','nekodrop-desktop','--exclude','nekodrop-plugin-host') }
   else {
-    $buildArgs = @('build','--release','--locked','-p','nekodrop-gpui','-p','nekodrop-mcp','-p','nekodrop-engine',
-                   '-p','nekodrop-plugin-host','-p','nekodrop-huaweishare','-p','nekodrop-flclash-shim')
+    # Local-only build: GPUI client, AirDrop engine/service/CLI, Clash shim.
+    # No MCP, plugin host, or other-protocol workers.
+    $buildArgs = @('build','--release','--locked','-p','nekodrop-gpui','-p','nekodrop-engine',
+                   '-p','nekodrop-flclash-shim')
   }
   & $cargo @buildArgs
   if ($LASTEXITCODE -ne 0) { throw 'Rust backend workspace build failed' }

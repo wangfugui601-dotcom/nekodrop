@@ -48,7 +48,7 @@ pub fn wrap_hint(cx: &App, text: String, width: f32) -> String {
     for (i, mut line) in text.split('\n').enumerate() {
         if i > 0 { out.push('\n'); }
         loop {
-            let boundary = wrapper.wrap_line(&[LineFragment::Text { text: line }], px(width - 4.), IndentAdjustment::NoIndent)
+            let boundary = wrapper.wrap_line(&[LineFragment::Text { text: line }], px(width - 4.))
                 .next().map(|b| b.ix);
             let Some(at) = boundary else { break };
             let split = adjust_break(line, at);

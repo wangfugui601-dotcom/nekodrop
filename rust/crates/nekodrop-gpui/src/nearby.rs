@@ -277,9 +277,7 @@ impl Ui {
                         22.5 * scale,
                         progress,
                         if animated { age } else { 0. },
-                    ).id(("progress", i)).role(Role::ProgressIndicator)
-                        .aria_label(client::device_label(p)).aria_min_numeric_value(0.)
-                        .aria_max_numeric_value(100.).aria_numeric_value((progress*100.).round() as f64));
+                    ));
                 }
                 if p["isDefault"]==true {item=item.child(default_badge(56.+19.*scale,29.-19.*scale));}
                 d = d.child(self.device(item, i, p, cx));
@@ -443,9 +441,6 @@ impl Ui {
                         at(if grid { a - bar_w * 0.5 } else { width - 110. }, by + 10., bar_w, 6.)
                             .bg(rgb(EDGE))
                             .shape(Part::Progress, parts::ROUND)
-                            .id(("progress", i)).role(Role::ProgressIndicator).aria_label(client::device_label(p))
-                            .aria_min_numeric_value(0.).aria_max_numeric_value(100.)
-                            .aria_numeric_value((progress*100.).round() as f64)
                             .child(at(0., 0., bar_w * progress, 6.).shape(Part::Progress, parts::ROUND).bg(rgb(TEAL))),
                     )
                 } else if done {
@@ -472,7 +467,7 @@ impl Ui {
                     .id("peers")
                     .track_scroll(&self.peers)
                     .overflow_y_scroll()
-                    .child(div().p(px(room)).child(list.on_scroll(cx.listener(Self::wheel_peer)))),
+                    .child(div().p(px(room)).child(list.on_scroll_wheel(cx.listener(Self::wheel_peer)))),
             );
         }
         d.children(bubbles)

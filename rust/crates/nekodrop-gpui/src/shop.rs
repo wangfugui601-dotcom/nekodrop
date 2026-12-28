@@ -360,8 +360,7 @@ impl Ui {
             let settings = L::t("set.heading");
             let settings_w = (pages::measure_text(cx, &settings, 12., FontWeight::NORMAL) + 20.).max(56.);
             let room = if page.is_some() { 388. - settings_w - 8. } else { 388. };
-            let heading=strong(txt(32.,y+22.,room,title.clone(),13.,INK));
-            let action_name = L::t(if changed { "store.discard" } else if on { "store.remove" } else { "store.add" });
+            let heading=strong(txt(32.,y+22.,room,title,13.,INK));
             let (body, lines) = card_text(cx, y + 36., room, desc, 12.);
             let h = forms::grid(48. + lines.max(17.));
             d = d
@@ -378,7 +377,7 @@ impl Ui {
                         }),
                         None => s.select_tab(tab, cx),
                     },
-                ).aria_label(format!("{} · {}", L::t("set.heading"), title))))
+                )))
                 .child(click(
                     if !changed && !on {
                         install_button(cx, 440., y + h/2. - 16., 80., 32.)
@@ -404,7 +403,7 @@ impl Ui {
                             v.push(id.clone())
                         }
                     },
-                ).aria_label(format!("{} · {}", action_name, title)));
+                ));
             y += h + 10.;
         }
         for (i, v) in plugins.iter().enumerate() {
@@ -457,7 +456,7 @@ impl Ui {
                     move |s, _, cx| {
                         s.perform("plugin_enabled", json!({"id":key,"enabled":!enabled}), cx)
                     },
-                ).aria_label(format!("{} · {}", L::t(if enabled { "store.disable" } else { "store.enable" }), name)));
+                ));
             }
             let remove = id.clone();
             d = d.child(click(
@@ -474,7 +473,7 @@ impl Ui {
                         move |s, cx| s.perform("remove_plugin", payload, cx),
                     );
                 },
-            ).aria_label(format!("{} · {}", L::t("store.uninstall"), text(v, "name"))));
+            ));
             for (j, perm) in perms.into_iter().enumerate() {
                 let allow = strings(&v["grantedPermissions"]).contains(&perm);
                 let key = id.clone();
@@ -483,8 +482,8 @@ impl Ui {
                 let version = text(v, "version").to_owned();
                 let label = if ancs { L::t("perm.ancs") } else { perm.clone() };
                 d = d
-                    .child(txt(31., top + 10., 440., label.clone(), 12., INK))
-                    .child(accessibility::toggle(click(
+                    .child(txt(31., top + 10., 440., label, 12., INK))
+                    .child(click(
                         pages::toggle(483., top, allow,self.still),
                         base + 2 + j,
                         cx,
@@ -499,7 +498,7 @@ impl Ui {
                                 s.perform("set_plugin_permission", payload, cx);
                             }
                         },
-                    ), format!("{} · {}", text(v,"name"), label), allow));
+                    ));
             }
             y += h + 10.;
             if text(v, "category") != "protocol" && !items(&v["settings"]).is_empty() {
@@ -699,7 +698,6 @@ impl Ui {
                 } else {
                     L::t("store.add")
                 };
-                let spoken = format!("{} · {}", label, text(v, "name"));
                 d = d.child(click(
                     if update {
                         button(400., y + 10., 120., 28., label.clone(), true)
@@ -722,7 +720,7 @@ impl Ui {
                             s.perform("install_store_plugin", payload, cx)
                         });
                     },
-                ).aria_label(spoken))
+                ))
             }
             y += h + 10.;
         }
@@ -772,7 +770,6 @@ impl Ui {
                     } else {
                         (L::t("store.add"), 454., 66.)
                     };
-                    let spoken = format!("{} · {}", label, text(t, "name"));
                     d = d.child(click(
                         if local.is_some() {
                             button(x, y + 19., w, 28., label.clone(), true)
@@ -794,7 +791,7 @@ impl Ui {
                                 s.perform("install_store_theme", payload, cx)
                             });
                         },
-                    ).aria_label(spoken));
+                    ));
                 }
                 y += 78.;
             }
@@ -823,7 +820,6 @@ impl Ui {
                     catalog_install(cx, y)
                 };
                 let entry = p.clone();
-                let spoken = format!("{} · {}", label, text(p, "name"));
                 d = d.child(click(action, 123000 + i, cx, move |s, w, cx| {
                     if s.prefs.busy {
                         return;
@@ -838,7 +834,7 @@ impl Ui {
                     confirm::open(cx, w, L::f(prompt, &[&name]), label.clone(), move |s, cx| {
                         s.perform(command, payload, cx)
                     });
-                }).aria_label(spoken));
+                }));
                 y += h + 10.;
             }
         }
@@ -863,7 +859,7 @@ mod tests {
     #[test]
     #[ignore = "requires a Windows desktop text system"]
     fn shop_cards_measure_full_descriptions() {
-        gpui_platform::application().run(|cx| {
+        gpui::Application::new().run(|cx| {
             for w in [388.,431.,490.] {
                 for text in ["Taildrop".into(), "line one\nline two\nline three".into(),
                     "通过内嵌 Tailscale Taildrop 在设备间收发文件。".repeat(7),

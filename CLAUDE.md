@@ -1,6 +1,12 @@
 # Notes for Claude
 
+## 先自己想办法，再找人 / Find your own way before asking the user
 
+教训（2026-12-12，发 v3.0.0-alpha 和 v3.0.1）：会话推 tag 被拒（403）后，我连着好几次让维护者手动推 tag、删 tag、重打 tag。其实合并 PR 一直能成功，完全可以让 GitHub Actions 去打 tag，而我直到维护者说「自己想办法」才去找这条路。
+
+- 一步被拒时，先列出自己还能走的路（合并 PR、让工作流代劳、换一个有权限的接口），一条一条试过，实在走不通才找人。
+- 不要把「请你来执行这条命令」当成默认步骤。每让维护者动一次手，都要先想清楚：这一步我真的做不了吗？
+- 真要找人时，一次说清剩下的全部步骤，不要让人来回跑。
 
 ## 云端验证，禁止在维护者本机编译 Rust / Cloud Verification Only (No Local Rust Builds)
 

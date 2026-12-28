@@ -18,7 +18,7 @@ pub(super) fn wrapped_height(cx: &App, text: &str, width: f32, size: f32) -> f32
         .split('\n')
         .map(|line| {
             1 + wrapper
-                .wrap_line(&[LineFragment::Text { text: line }], px(width - 4.), IndentAdjustment::NoIndent)
+                .wrap_line(&[LineFragment::Text { text: line }], px(width - 4.))
                 .count()
         })
         .sum::<usize>();
@@ -88,7 +88,7 @@ impl Ui {
                 let saved = text(row, "value");
                 row["value"] = Value::Null;
                 let editor = if matches!(row["type"].as_str(), Some("secret" | "text" | "number")) {
-                    let e = Edit::named(cx, saved.clone(), row["type"] == "secret", text(row,"label"));
+                    let e = Edit::make(cx, saved.clone(), row["type"] == "secret");
                     e.update(cx, |v, _| {
                         v.limit = row["maxLength"].as_u64().map(|n| n as usize)
                     });
@@ -296,7 +296,7 @@ impl Ui {
         if protocol {
             let plugin_id = id.clone();
             let enabled = plugin["enabled"] == true;
-            d = d.child(accessibility::toggle(click(
+            d = d.child(click(
                 pages::toggle(466., 12., enabled,self.still),
                 base,
                 cx,
@@ -307,7 +307,7 @@ impl Ui {
                         cx,
                     )
                 },
-            ), text(plugin,"name"), enabled));
+            ));
             if !text(plugin, "description").is_empty() {
                 let description = text(plugin, "description");
                 let description = thai::wrap(cx, description, 436., 12.);
@@ -355,12 +355,12 @@ impl Ui {
             match spec["type"].as_str() {
                 Some("switch") => {
                     let on = f.saved == "true";
-                    d = d.child(accessibility::toggle(click(
+                    d = d.child(click(
                         pages::toggle(466., y + 6., on,self.still),
                         token,
                         cx,
                         move |s, _, cx| s.put_option(key.clone(), (!on).to_string(), cx),
-                    ), text(spec,"label"), on));
+                    ));
                 }
                 Some("folder") => {
                     let max = spec["maxLength"].as_u64().map(|n| n as usize);
@@ -441,14 +441,14 @@ impl Ui {
                         d = d.child(
                             at(504. - width, y, width, 32.)
                                 .child(edit.clone())
-                                .on_mouse_down_out(move |_, w, cx| {
+                                .on_mouse_down_out(move |_, w, _| {
                                     if handle.is_focused(w) {
-                                        w.blur(cx)
+                                        w.blur()
                                     }
                                 })
-                                .on_key_down(|e, w, cx| {
+                                .on_key_down(|e, w, _| {
                                     if e.keystroke.key == "enter" {
-                                        w.blur(cx)
+                                        w.blur()
                                     }
                                 }),
                         );

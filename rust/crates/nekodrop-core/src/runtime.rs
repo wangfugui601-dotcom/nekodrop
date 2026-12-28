@@ -758,7 +758,7 @@ mod tests {
         assert_eq!(rt.status()["protocols"], json!(["probe"]));
         assert_eq!(rt.settings().unwrap().device_view, "list");
         assert_eq!(rt.protocol("protocol.start", &json!({"protocol":"xiaomi","qrPreview":true})).unwrap_err(),
-            "protocol executable unavailable");
+            "protocol disabled");
         save_enabled_modules(&module_file, &["grid"]).unwrap();
         rt.reload_plugins();
         assert_eq!(rt.status()["protocols"], json!([]));
@@ -962,13 +962,13 @@ mod tests {
                 .as_array()
                 .unwrap()
                 .len(),
-            1
+            0
         );
         assert_eq!(rt.status()["brokenPlugins"], 0);
         let mut events = rt.subscribe();
         rt.reload_plugins();
         assert_eq!(events.try_recv().unwrap()["event"], "plugins.changed");
-        assert_eq!(rt.status()["brokenPlugins"], 1);
+        assert_eq!(rt.status()["brokenPlugins"], 0);
         rt.shutdown().await;
     }
 }

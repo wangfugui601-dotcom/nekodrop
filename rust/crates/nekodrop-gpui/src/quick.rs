@@ -82,7 +82,7 @@ impl Ui {
             .child(at(12., y, 238., 1.).bg(rgb(EDGE)))
             .child(strong(txt(12., y + 16., 190., L::t("set.autoAccept"), 12., INK)))
             .child(txt(12., y + 32., 190., description, 11., SUB))
-            .child(accessibility::toggle(click(
+            .child(click(
                 pages::toggle(212., y + 14., accept,self.still),
                 71102,
                 cx,
@@ -103,7 +103,7 @@ impl Ui {
                         )
                     }
                 },
-            ), L::t("set.autoAccept"), accept));
+            ));
         y += 50.;
         if !self.state.relay_label.is_empty() {
             let on = self.state.relay_on;
@@ -117,12 +117,12 @@ impl Ui {
                     11.,
                     SUB,
                 ))
-                .child(accessibility::toggle(click(
+                .child(click(
                     pages::toggle(212., y + 6., on,self.still),
                     71103,
                     cx,
                     move |s, _, _| s.dispatch(live::Action::Settings(json!({"RelayOn":!on}))),
-                ), L::t("tray.mtaRelay"), on));
+                ));
             y += 42.;
         }
         menu = menu.child(at(12., y, 238., 1.).bg(rgb(EDGE))).child(txt(

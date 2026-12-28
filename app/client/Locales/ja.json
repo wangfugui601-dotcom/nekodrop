@@ -1,5 +1,4 @@
 {
-  "link.groupName": "デバイスグループ名",
   "link.manage": "デバイスの関連付け",
   "link.rediscover": "AirDrop が再検出されたら、関連付けを確認してください。",
   "link.confirm": "要確認",
@@ -337,7 +336,7 @@
   "mcp.enable": "MCP を有効にする",
   "mcp.enable.hint": "ローカルの AI に状態の読み取りを許可します。",
   "mcp.write": "変更を許可",
-  "mcp.write.hint": "個人データの読み取り、送信、設定変更を毎回の確認なしで許可します。",
+  "mcp.write.hint": "選択した期間、設定の変更を許可します。",
   "mcp.setup": "クライアントの接続",
   "mcp.prompt": "設定用プロンプト",
   "mcp.prompt.hint": "AI クライアントに貼り付けて設定します。",

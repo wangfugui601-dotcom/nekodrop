@@ -216,8 +216,9 @@ impl Default for Settings {
             discoverable: true,
             language: "auto".to_string(),
             service_id: String::new(),
-            check_updates: true,
-            preview_updates: true,
+            // Local-only build: no update chain, ever.
+            check_updates: false,
+            preview_updates: false,
             delete_installer_after_install: true,
             update_launch: "window".to_string(),
             update_source: "auto".to_string(),
@@ -292,6 +293,24 @@ impl Settings {
     }
 
     pub(crate) fn apply_legacy_rules(&mut self) {
+        // Local-only build (老大专属版): AirDrop only. Force-disable every
+        // online/account/other-protocol feature on load and on save, so a
+        // settings.json inherited from the official install cannot re-enable
+        // updates, the store, accounts, relay, or other sharing protocols.
+        self.check_updates = false;
+        self.preview_updates = false;
+        self.apple_id_on = false;
+        self.apple_id_plus_on = false;
+        self.receive = "everyone".to_string();
+        self.mta_on = false;
+        self.mta_v1_on = false;
+        self.local_send_on = false;
+        self.quick_share_on = false;
+        self.huawei_share_on = false;
+        self.xiaomi_share_on = false;
+        self.relay_on = false;
+        self.store_sources.clear();
+        self.skip_version.clear();
         if !self.ask && self.auto_accept_mode == "off" {
             self.auto_accept_mode = "everyone".to_string();
         }
@@ -456,7 +475,7 @@ mod tests {
         assert_eq!(settings.language, "zh");
         assert_eq!(settings.service_id, "abc123");
         assert!(!settings.check_updates);
-        assert!(settings.preview_updates);
+        assert!(!settings.preview_updates);
         assert!(!settings.delete_installer_after_install);
         assert_eq!(settings.update_launch, "background");
         assert_eq!(settings.update_source, "github");
@@ -470,20 +489,20 @@ mod tests {
         assert!(settings.drag_float_pinned);
         assert!(settings.finder_look);
         assert_eq!(settings.finder_width, 800.0);
-        assert!(settings.apple_id_on);
+        assert!(!settings.apple_id_on);
         assert_eq!(settings.apple_id_client_info, "<Mac>");
         assert_eq!(settings.apple_id_user_agent, "akd/1.0");
-        assert_eq!(settings.receive, "contacts");
+        assert_eq!(settings.receive, "everyone");
         assert_eq!(settings.device_view, "list");
         assert_eq!(settings.accent, "indigo");
-        assert!(settings.mta_on);
-        assert!(settings.mta_v1_on);
+        assert!(!settings.mta_on);
+        assert!(!settings.mta_v1_on);
         assert!(!Settings::default().mta_v1_on);
-        assert!(settings.local_send_on);
-        assert!(settings.quick_share_on);
-        assert!(settings.huawei_share_on);
-        assert!(settings.xiaomi_share_on);
-        assert!(settings.relay_on);
+        assert!(!settings.local_send_on);
+        assert!(!settings.quick_share_on);
+        assert!(!settings.huawei_share_on);
+        assert!(!settings.xiaomi_share_on);
+        assert!(!settings.relay_on);
         assert_eq!(
             settings.relay_rules,
             vec![RelayRuleData {
@@ -493,9 +512,9 @@ mod tests {
         );
         assert_eq!(settings.plugins_off, vec!["com.example.plugin"]);
         assert_eq!(settings.clash_link, "auto");
-        assert_eq!(settings.store_sources, vec!["owner/repo"]);
+        assert!(settings.store_sources.is_empty());
         assert!(settings.mta_relay_keep_local);
-        assert_eq!(settings.skip_version, "3.2.4");
+        assert_eq!(settings.skip_version, "");
         assert_eq!(settings.default_devices, vec!["living-room"]);
         assert_eq!(settings.tray_icon, "mono");
     }
@@ -513,8 +532,8 @@ mod tests {
         assert_eq!(settings.receive, "everyone");
         assert!(settings.start_with_windows);
         assert!(settings.discoverable);
-        assert!(settings.check_updates);
-        assert!(settings.preview_updates);
+        assert!(!settings.check_updates);
+        assert!(!settings.preview_updates);
         assert!(settings.delete_installer_after_install);
         assert_eq!(settings.update_launch, "window");
         assert_eq!(settings.update_source, "auto");

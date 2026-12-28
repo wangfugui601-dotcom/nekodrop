@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //! Shared transport identity and plain-text diagnostics.
 pub mod report;
-pub mod controls;
 use std::{io, path::PathBuf};
 use windows_sys::Win32::{
     Foundation::*,

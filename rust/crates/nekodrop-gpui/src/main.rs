@@ -8,7 +8,6 @@ use nekodrop_core::{
 };
 use std::{f32::consts::TAU, time::Instant};
 mod about;
-mod accessibility;
 mod identity;
 mod general;
 mod forms;
@@ -64,24 +63,14 @@ fn slab(x: f32, y: f32, w: f32, h: f32, c: u32) -> Div {
         .border_1()
         .border_color(rgb(EDGE))
 }
-thread_local! {
-    static LABEL_INDEX: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
 fn label(t: impl Into<SharedString>, sz: f32, c: u32) -> Div {
-    let t: SharedString = t.into();
-    let text = if t.chars().all(|c| ('\u{e000}'..='\u{f8ff}').contains(&c)) {
-        gpui::Text::new_inaccessible(t)
-    } else {
-        let index = LABEL_INDEX.with(|n| { let i=n.get(); n.set(i+1); i });
-        gpui::Text::new(("caption",index).into(), t)
-    };
     let sz = sz * parts::text_scale();
     div()
         .text_size(px(sz))
         .line_height(px(sz + 5.))
         .text_color(rgb(c))
         .whitespace_nowrap()
-        .child(text)
+        .child(t.into())
 }
 fn txt(x: f32, y: f32, w: f32, t: impl Into<SharedString>, sz: f32, c: u32) -> Div {
     at(x, y - 10., w, 20.)
@@ -137,7 +126,7 @@ fn pick_path<T: 'static>(
     folder: bool,
     apply: impl FnOnce(&mut T, &std::path::Path, &mut Context<T>) + 'static,
 ) {
-    // GPUI implements HWND but panics on Windows display_handle().
+    // GPUI 0.2.2 implements HWND but panics on Windows display_handle().
     // rfd requests both, so provide the stateless Windows display directly.
     use raw_window_handle::{DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle};
     struct Owner<'a>(&'a Window);
@@ -184,10 +173,7 @@ fn press<T:'static>(
     d:Div,id:usize,cx:&mut Context<T>,
     f:impl Fn(&mut T,&mut Window,&mut Context<T>)+'static,
 )->Stateful<Div>{
-    d.id(("control", id)).accessibility_id(format!("control-{id}"))
-        .role(Role::Button)
-        .focusable().tab_stop(true)
-        .focus_visible(|s| s.border_2().border_color(rgb(TEAL)))
+    d.id(("control", id))
         .cursor_pointer()
         .active(|s|s.opacity(0.82))
         .on_click(cx.listener(move |s, _, w, c| {
@@ -217,7 +203,6 @@ struct Record {
 }
 #[derive(Clone)]
 struct Ui {
-    keyboard: accessibility::Keyboard,
     edit: input::Edit,
     live: Option<live::Live>,
     state: live::Snapshot,
@@ -277,7 +262,6 @@ impl Ui {
         let store = args.iter().filter(|_| demo)
             .find_map(|v| if v == "--store" { Some("") } else { v.strip_prefix("--store=") });
         let mut ui = Self {
-            keyboard: Default::default(),
             edit: Default::default(),
             live: None,
             state: Default::default(),
@@ -498,7 +482,6 @@ impl Ui {
         }
         let mut child = self.clone();
         child.page = page;
-        child.keyboard = Default::default();
         child.nav=Default::default();
         child.scene=Default::default();
         if page==Main && !self.frozen{child.nav.hidden=placement::rail_hidden(self.demo);}
@@ -562,7 +545,7 @@ impl Ui {
                 win.set_window_title(&if child.demo {
                     L::t("demo.windowTitle")
                 } else {
-                    "nekodrop".to_owned()
+                    "老大隔空投送".to_owned()
                 });
                 #[cfg(test)]
                 if let Ok(title)=std::env::var("NEKODROP_QA_TITLE"){win.set_window_title(&title);}
@@ -579,24 +562,16 @@ impl Ui {
                     if let Some(i)=settings{
                         if i==navigation::WIFI{child.begin_wireless(cx)}else if i==navigation::HISTORY{child.begin_history(cx)}else{child.begin_editor(i,cx)}
                     }
-                    if page == Main {
-                        cx.observe_window_activation(win, Ui::on_panel_activation).detach();
-                    }
                     child.watch(cx);
                     child
                 })
             },
-        ).detach();
+        )
+        .unwrap();
     }
 }
 impl Render for Ui {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        LABEL_INDEX.with(|n| n.set(0));
-        self.keyboard_root(w, cx)
-    }
-}
-impl Ui {
-    fn body(&mut self, w: &mut Window, cx: &mut Context<Self>) -> Div {
         #[cfg(test)]
         { self.render_count+=1; }
         if self.page == Settings {
@@ -694,7 +669,7 @@ impl Ui {
                 1,
                 cx,
                 |s, w, cx| s.close_panel(w, cx),
-            ).aria_label(L::t("send.close"))));
+            )));
         let mut root=root;
         if mac {
             for (i,(color,glyph)) in [(0xff5f57,"×"),(0xfebc2e,"−"),(0x28c840,"+")].into_iter().enumerate(){
@@ -736,7 +711,7 @@ impl Ui {
             content.on_key_down(cx.listener(|s, e: &KeyDownEvent, _w, cx| {
                 if s.links_ui.open() {return;}
                 if e.keystroke.modifiers.control && e.keystroke.key == "v" {
-                    s.stage_clipboard();
+                    s.paste();
                     cx.stop_propagation();
                 }
             }))
@@ -761,9 +736,9 @@ fn package_arg(args:&[String])->Option<(&'static str,String)>{
     let i=args.iter().position(|arg|matches!(arg.as_str(),"--install-plugin"|"--install-theme"))?;
     let path=args.get(i+1).filter(|p|!p.starts_with("--"))?;
     let name=path.to_ascii_lowercase();
+    // Local-only build: local theme files only; plugin/experiment packages
+    // are never installed.
     let kind=if name.ends_with(".nekotheme")||name.ends_with(".nekotheme.json"){"theme_file"}
-        else if name.ends_with(".nekoexp"){"experiment_file"}
-        else if name.ends_with(".nekoplugin")||name.ends_with(".zip"){"install_plugin_file"}
         else{return None};
     Some((kind,path.clone()))
 }
@@ -774,9 +749,7 @@ mod launch_tests {
     #[::core::prelude::v1::test]
     fn an_opened_package_is_installed_and_never_sent() {
         let dir=tempfile::tempdir().unwrap();
-        for (flag,name,kind) in [("--install-plugin","A b.NekoPlugin","install_plugin_file"),
-            ("--install-plugin","t.nekotheme","theme_file"),("--install-theme","t.nekotheme","theme_file"),
-            ("--install-plugin","x.nekoexp","experiment_file")] {
+        for (flag,name,kind) in [("--install-plugin","t.nekotheme","theme_file"),("--install-theme","t.nekotheme","theme_file")] {
             let path=dir.path().join(name);
             std::fs::write(&path,b"x").unwrap();
             let path=path.to_string_lossy().into_owned();
@@ -791,6 +764,19 @@ mod launch_tests {
     }
 }
 fn main() {
+    // Local-only build start marker: if the client ever fails to appear,
+    // this file proves main() was reached and when.
+    if let Ok(data) = nekodrop_core::persistence::AppPaths::data_dir() {
+        let _ = std::fs::create_dir_all(&data);
+        let secs = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let _ = std::fs::write(
+            data.join("local-build-start.txt"),
+            format!("laoda-airdrop local build started, unix={secs}\n"),
+        );
+    }
     let mut launch = std::env::args().skip(1).collect::<Vec<_>>();
     if launch.first().map(String::as_str) == Some("--wifi-category") {
         std::process::exit(if wireless::apply_category(&launch) { 0 } else { 1 });
@@ -849,50 +835,40 @@ fn main() {
     if !ui.demo {
         ui.state = live::startup_appearance();
     }
-    gpui_platform::application().run(move |cx| {
+    Application::new().run(move |cx| {
         // Activate the saved palette on the UI thread before creating any
         // windows. The live snapshot will keep it in sync after startup.
         if !ui.demo {
             skin::activate(&ui.state);
         }
-        cx.on_window_closed(|cx, _| {
+        cx.on_window_closed(|cx| {
             if cx.windows().is_empty() {
                 cx.quit()
             }
         })
         .detach();
 
-        let startup = shell::start(&ui, cx, tx, rx);
-        cx.spawn(async move |cx| {
-            let result = match startup {
-                Ok(Some(task)) => task.await,
-                Ok(None) => Ok(()),
-                Err(e) => Err(e),
-            };
-            if let Err(e) = result {
-                ui.state.error = e;
-            }
-            cx.update(move |cx| {
-                if !background || ui.live.is_none() || !ui.state.error.is_empty() {
-                    if ui.demo && args.iter().any(|a| a=="--demo-rail") {
-                        for (id, name, icon) in [("phone","通知互联","phone"),("notes","Notes","note")] {
-                            let page = serde_json::json!({"schema":"nekopage/1","route":"home","icon":icon,
-                                "sections":[{"rows":[{"title":name}]}]});
-                            let _ = ui.state.apps.mount(&format!("plugin:demo.{id}"), name, &page, false);
-                        }
-                    }
-                    let preview=ui.demo && args.windows(2).find(|a|a[0]=="--app-page").is_some_and(|a|{
-                        let path=std::path::Path::new(&a[1]);
-                        if !path.metadata().is_ok_and(|m|m.is_file()&&m.len()<=65536){return false}
-                        let Some(page)=std::fs::read(path).ok().and_then(|b|serde_json::from_slice::<serde_json::Value>(&b).ok())else{return false};
-                        ui.state.apps.mount("plugin:preview","Preview",&page,false).is_ok()
-                    });
-                    if preview{ui.open_tab(Settings,Some(apps::FIRST),cx)}
-                    else if ui.demo && args.iter().any(|a|a=="--mcp-page"){if args.iter().any(|a|a=="--mcp-active"){ui.state.mcp.enabled=true;ui.state.mcp.write=true;}ui.open_tab(Settings,Some(8),cx)}else{ui.open_tab(ui.page, Some(ui.tab), cx);}
-                    cx.activate(true);
+        if let Err(e) = shell::start(&ui, cx, tx, rx) {
+            ui.state.error = e
+        }
+        if !background || cx.windows().is_empty() {
+            if ui.demo && args.iter().any(|a| a=="--demo-rail") {
+                for (id, name, icon) in [("phone","通知互联","phone"),("notes","Notes","note")] {
+                    let page = serde_json::json!({"schema":"nekopage/1","route":"home","icon":icon,
+                        "sections":[{"rows":[{"title":name}]}]});
+                    let _ = ui.state.apps.mount(&format!("plugin:demo.{id}"), name, &page, false);
                 }
+            }
+            let preview=ui.demo && args.windows(2).find(|a|a[0]=="--app-page").is_some_and(|a|{
+                let path=std::path::Path::new(&a[1]);
+                if !path.metadata().is_ok_and(|m|m.is_file()&&m.len()<=65536){return false}
+                let Some(page)=std::fs::read(path).ok().and_then(|b|serde_json::from_slice::<serde_json::Value>(&b).ok())else{return false};
+                ui.state.apps.mount("plugin:preview","Preview",&page,false).is_ok()
             });
-        }).detach();
+            if preview{ui.open_tab(Settings,Some(apps::FIRST),cx)}
+            else if ui.demo && args.iter().any(|a|a=="--mcp-page"){if args.iter().any(|a|a=="--mcp-active"){ui.state.mcp.enabled=true;ui.state.mcp.write=true;}ui.open_tab(Settings,Some(8),cx)}else{ui.open_tab(ui.page, Some(ui.tab), cx);}
+            cx.activate(true);
+        }
     });
     stop.store(true, std::sync::atomic::Ordering::Release);
     if let Some((l, thread)) = engine {

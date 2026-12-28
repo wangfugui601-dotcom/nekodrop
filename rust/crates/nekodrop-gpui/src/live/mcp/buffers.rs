@@ -305,7 +305,6 @@ impl Access {
         };
     }
     pub(in crate::live) fn revoke(&mut self, d: &Desktop, s: &mut Status) {
-        self.active_io.take();
         if s.duration == 3 {
             let file = access_file(d);
             s.failed = store(&file, &json!({"permanent":false})).is_err()

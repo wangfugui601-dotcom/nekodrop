@@ -1,5 +1,4 @@
 {
-  "link.groupName": "Nombre del grupo de dispositivos",
   "link.manage": "Dispositivos vinculados",
   "link.rediscover": "Confirma el vínculo cuando reaparezca AirDrop.",
   "link.confirm": "Por confirmar",
@@ -337,7 +336,7 @@
   "mcp.enable": "Activar MCP",
   "mcp.enable.hint": "Permitir que la IA local lea el estado.",
   "mcp.write": "Permitir cambios",
-  "mcp.write.hint": "Leer datos personales y hacer cambios sin preguntar.",
+  "mcp.write.hint": "Permitir cambios durante el período elegido.",
   "mcp.setup": "Conectar un cliente",
   "mcp.prompt": "Instrucciones de configuración",
   "mcp.prompt.hint": "Pega las instrucciones en tu cliente de IA.",

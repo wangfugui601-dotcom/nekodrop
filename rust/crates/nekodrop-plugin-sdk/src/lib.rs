@@ -245,8 +245,6 @@ impl PluginContext {
 
     /// Publish a native application page or pass Value::Null to unmount it.
     /// Non-blocking: this is safe in on_config and on_host_event.
-    /// Buttons and rows may include a localized ariaLabel (1–120 characters).
-    /// Publish checked, disabled and percent changes with the same control IDs.
     pub fn set_page(&self, page: &Value) -> io::Result<()> {
         let seq = self.next_seq.fetch_add(1, Ordering::SeqCst) + 1;
         self.send_json(&serde_json::json!({"call":"set_page","seq":seq,"page":page}))

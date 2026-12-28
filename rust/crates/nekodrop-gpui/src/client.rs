@@ -152,7 +152,7 @@ impl Ui {
     pub fn stage_files(&self, files: Vec<String>) {
         self.dispatch(Action::Stage(files))
     }
-    pub fn stage_clipboard(&self) {
+    pub fn paste(&self) {
         if self.live.is_some() {
             self.stage_files(nekodrop_win_shell::clipboard::extract_clipboard_payload())
         }
@@ -197,7 +197,6 @@ impl Ui {
         let hover_id = id.clone();
         let busy = peer["canCancel"] == true;
         let available = group.is_some() || peer["presence"]!="offline" && peer["forAsk"] != true && peer["stale"] != true && peer["unsupported"] != true;
-        let spoken = device_label(peer);
         press(d.when(available && !busy,|d|d.drag_over::<ExternalPaths>(|s,_,_,_|{
             s.shape(Part::Chip, 10.).bg(rgb(TINT)).border_color(rgb(TEAL))
         })), 5000 + i, cx, move |s, _, cx| {
@@ -219,8 +218,6 @@ impl Ui {
                 }
             }
         })
-        .aria_label(spoken)
-        .accessibility_id(format!("peer-{i}"))
         .on_mouse_down(MouseButton::Right,cx.listener(move|s,e:&MouseDownEvent,_,cx|{
             if let Some(group)=&menu_group {
                 s.edit_group(group,cx);
@@ -266,7 +263,7 @@ impl Ui {
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         let req = id.to_string();
-        self.offer_button(click(
+        click(
             button(
                 x,
                 y,
@@ -287,7 +284,7 @@ impl Ui {
                     json!({"requestId":req,"accept":accept}),
                 ))
             },
-        ), id, accept)
+        )
     }
     pub fn payload(&self) -> String {
         let Some(first) = self.state.files.first() else {
@@ -322,28 +319,11 @@ impl Ui {
             div().absolute().left(px(12.)).top(px(y)).w(px(width - 24.))
                 .bg(rgb(0xffeeee)).shape(Part::Chip, 7.).occlude()
                 .child(div().w(px(width - 60.)).m(px(10.)).text_size(px(12.))
-                    .line_height(px(16.)).text_color(rgb(RED)).id("notice").role(Role::Alert).aria_label(message.clone()).child(message.clone()))
+                    .line_height(px(16.)).text_color(rgb(RED)).child(message.clone()))
                 .child(icon(width - 40., 17., "\u{e711}", 10., RED)),
             901,
             cx,
             |s, _, _| s.dispatch(Action::Dismiss),
-        ).aria_label(format!("{} · {}", L::t("send.close"),message)))
+        ))
     }
-}
-
-pub(super) fn device_label(peer: &Value) -> String {
-    let ask = &peer["ask"];
-    let mut parts=vec![];
-    for v in [&peer["name"], &peer["protocolLabel"], &peer["protocol"], &peer["status"], &ask["wants"]] {
-        if let Some(t)=v.as_str().filter(|s| !s.is_empty()) {
-            if !parts.iter().any(|p:&String| p.eq_ignore_ascii_case(t)){parts.push(t.to_owned());}
-        }
-    }
-    if let Some(bytes)=ask["totalBytes"].as_u64().filter(|n|*n>0) {parts.push(format!("{bytes} B"));}
-    if ask["receiving"]==true && let Some(status)=ask["status"].as_str(){parts.push(status.to_owned());}
-    if peer["isDefault"]==true {parts.push(L::t("def.unsetMenu"));}
-    if peer["canCancel"]==true {
-        parts.push(L::t(if peer["confirmCancel"]==true {"nearby.confirmCancel"}else{"set.cancel"}));
-    }
-    parts.join(" · ")
 }

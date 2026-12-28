@@ -177,12 +177,12 @@ impl Ui {
                     40.,
                     true,
                 );
-                modes.child(accessibility::toggle(click(
+                modes.child(click(
                     pages::toggle(482., y - 10., keep, self.still),
                     83110,
                     cx,
                     move |s, _, _| s.prefs.network.keep = Some(!keep),
-                ), L::t("set.keepMac"), keep));
+                ));
             }
             "ondemand" => {
                 let y = modes.row(
@@ -192,12 +192,12 @@ impl Ui {
                     40.,
                     true,
                 );
-                modes.child(accessibility::toggle(click(
+                modes.child(click(
                     pages::toggle(482., y - 10., quick, self.still),
                     83111,
                     cx,
                     move |s, _, _| s.prefs.network.quick = Some(!quick),
-                ), L::t("set.quickRelease"), quick));
+                ));
                 let y = modes.row(
                     cx,
                     L::t("set.idleTimeout"),
@@ -290,12 +290,12 @@ impl Ui {
         ] {
             let mid = media.row(cx, L::t(key), L::t(&format!("{key}Hint")), 40., false);
             if index == 0 {
-                media.child(accessibility::toggle(click(
+                media.child(click(
                     pages::toggle(482., mid - 10., heic, self.still),
                     83112,
                     cx,
                     move |s, _, _| s.prefs.network.heic = Some(!heic),
-                ), L::t("set.autoHeic"), heic));
+                ));
             } else {
                 media.child(self.switch(index, mid - 10., cx));
             }

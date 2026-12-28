@@ -175,7 +175,7 @@ fn ring_radii(outer:f32,count:usize)->Vec<f32> {
         n => (1..=n).map(|i|29.+(outer-29.)*i as f32/n as f32).collect(),
     }
 }
-fn polygon(center:Point<Pixels>,r:f32,shape:parts::Outline)->Option<Path> {
+fn polygon(center:Point<Pixels>,r:f32,shape:parts::Outline)->Option<Path<Pixels>> {
     let mut path=PathBuilder::fill();
     for i in 0..360 {
         let a=TAU*i as f32/360.;
@@ -963,7 +963,7 @@ impl Ui {
             return;
         }
         if key == "v" && e.keystroke.modifiers.control {
-            self.stage_clipboard()
+            self.paste()
         } else if key == "escape" {
             if self.state.devices.iter().any(|p| p["confirmCancel"] == true) {
                 self.dispatch(live::Action::Transfer(
@@ -1079,7 +1079,7 @@ impl Ui {
                     txt(paste_x, hy, paste_w, paste, 12., SUB),
                     905,
                     cx,
-                    |s, _, _| s.stage_clipboard(),
+                    |s, _, _| s.paste(),
                 ))
                 .child(click(
                     txt(clear_x, hy, clear_w, clear, 12., SUB),
@@ -1229,7 +1229,7 @@ impl Ui {
                             71200 + i,
                             cx,
                             move |s, _, _| s.dispatch(live::Action::Unstage(file.clone())),
-                        ).aria_label(format!("{} · {}", L::t("set.remove"),name))),
+                        )),
                 );
                 x += 6. + size;
             }
@@ -1417,7 +1417,7 @@ impl Ui {
                 button(width-24.-paste_w, files_y+14., paste_w, 32., L::t("main.paste"), false),
                 907,
                 cx,
-                |s, _, _| s.stage_clipboard(),
+                |s, _, _| s.paste(),
             ))
             .when(extra > 0., |v| {
                 v.child(
@@ -1493,7 +1493,7 @@ impl Ui {
                 .id("scroll")
                 .track_scroll(&self.scroll)
                 .overflow_y_scroll()
-                .child(body.on_scroll(cx.listener(Self::wheel))),
+                .child(body.on_scroll_wheel(cx.listener(Self::wheel))),
         )
         .when(viewport < full, |root| {
             root.child(self.scrollbar(width - 6.5, 5., top, track,

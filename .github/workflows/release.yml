@@ -262,7 +262,7 @@ jobs:
                   print(f"::warning::failed to push release-stats: {push.stderr.strip()}")
           PY
           # Releases only: their tags stay.
-          while IFS= read -r old || [ -n "$old" ]; do
+          while IFS= read -r old; do
             [ -z "$old" ] && continue
             echo "removing release $old (tag kept; download count archived)"
             gh release delete "$old" --yes

@@ -415,7 +415,7 @@ mod timing {
 
 // SmoothScroll.cs: target accumulates wheel notches, not intermediate frames.
 use super::Ui;
-use gpui::{Context, ScrollDelta, ScrollHandle, ScrollEvent, Window, point, px};
+use gpui::{Context, ScrollDelta, ScrollHandle, ScrollWheelEvent, Window, point, px};
 #[derive(Clone, Copy)]
 pub(super) struct Pan {
     pub dy: f32,
@@ -507,11 +507,11 @@ impl Glide {
     fn steer(
         &mut self,
         h: &ScrollHandle,
-        event: &ScrollEvent,
+        event: &ScrollWheelEvent,
         still: bool,
         cx: &mut Context<Ui>,
     ) {
-        let max = f32::from(h.max_offset().y).max(0.);
+        let max = f32::from(h.max_offset().height).max(0.);
         #[cfg(windows)]
         let pan = super::touch::pan_delta();
         #[cfg(not(windows))]
@@ -559,7 +559,7 @@ impl Glide {
             .last
             .replace(now)
             .map_or(1. / 60., |last| now.duration_since(last).as_secs_f32());
-        let max = f32::from(h.max_offset().y).max(0.);
+        let max = f32::from(h.max_offset().height).max(0.);
         if let Some(finger) = &mut self.finger {
             #[cfg(windows)]
             if finger.generation != super::touch::generation() {
@@ -584,10 +584,10 @@ impl Glide {
     }
 }
 impl Ui {
-    pub fn wheel(&mut self, e: &ScrollEvent, _: &mut Window, cx: &mut Context<Self>) {
+    pub fn wheel(&mut self, e: &ScrollWheelEvent, _: &mut Window, cx: &mut Context<Self>) {
         self.glide.steer(&self.scroll, e, self.still, cx);
     }
-    pub fn wheel_peer(&mut self, e: &ScrollEvent, _: &mut Window, cx: &mut Context<Self>) {
+    pub fn wheel_peer(&mut self, e: &ScrollWheelEvent, _: &mut Window, cx: &mut Context<Self>) {
         self.peer_glide.steer(&self.peers, e, self.still, cx);
     }
 }
@@ -697,14 +697,12 @@ pub fn popup_shadow(p: f32) -> Vec<gpui::BoxShadow> {
     let (key_a, amb_a) = if dark { (0.28, 0.14) } else { (0.11, 0.05) };
     vec![
         gpui::BoxShadow {
-            inset: false,
             color: gpui::hsla(0., 0., 0., key_a * k),
             offset: gpui::point(gpui::px(0.), gpui::px(2. + 6. * k)),
             blur_radius: gpui::px(8. + 12. * k),
             spread_radius: gpui::px(0.),
         },
         gpui::BoxShadow {
-            inset: false,
             color: gpui::hsla(0., 0., 0., amb_a * k),
             offset: gpui::point(gpui::px(0.), gpui::px(1. + k)),
             blur_radius: gpui::px(2. + 4. * k),
@@ -749,11 +747,12 @@ fn popup_shadow_waits_for_surface_before_blooming() {
 #[test]
 #[ignore = "requires a Windows desktop"]
 fn native_idle_and_feedback() {
+    use gpui::Application;
     use std::time::Duration;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         PostMessageW, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
     };
-    gpui_platform::application().run(|cx| {
+    Application::new().run(|cx| {
         let mut ui = Ui::new(&["qa".into(), "--demo".into()]);
         ui.still = false;
         ui.open(crate::Main, cx);
@@ -816,7 +815,7 @@ fn native_idle_and_feedback() {
             assert!(!handle.update(cx, |_, _, cx| cx.has_active_drag()).unwrap());
             println!("drag cleared");
             timer.timer(Duration::from_millis(400)).await;
-            cx.update(|cx| cx.quit());
+            cx.update(|cx| cx.quit()).unwrap();
         })
         .detach();
     });

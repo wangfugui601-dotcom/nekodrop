@@ -216,7 +216,7 @@ impl Ui {
         phase
     }
     /// xiaomi_lyra_start_qr_login 然后每秒 xiaomi_lyra_poll_login，直到登录成功或报错。
-    pub(super) fn xiaomi_begin(&mut self, cx: &mut Context<Self>) {
+    fn xiaomi_begin(&mut self, cx: &mut Context<Self>) {
         let Some(l) = self.live.clone() else { return };
         let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
         let mut v = blank();

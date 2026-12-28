@@ -14,28 +14,15 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-const APPLETS: &[&str] = &[
-    "airdrop",
-    "localsend",
-    "mta",
-    "mtav1",
-    "quickshare",
-    "xiaomi",
-    "service",
-    "cli",
-    "flclash-link",
-];
+// Local-only build: AirDrop, service, CLI and Clash link only. The other
+// sharing-protocol applets (LocalSend/MTA/Quick Share/Xiaomi) are removed.
+const APPLETS: &[&str] = &["airdrop", "service", "cli", "flclash-link"];
 
 fn applet_from_argv0(argv0: Option<&str>) -> Option<&'static str> {
     let raw = argv0?;
     let stem = Path::new(raw).file_stem()?.to_str()?;
     match stem.to_ascii_lowercase().as_str() {
         "nekodrop-airdrop" => Some("airdrop"),
-        "nekodrop-localsend" => Some("localsend"),
-        "nekodrop-mta" => Some("mta"),
-        "nekodrop-mtav1" => Some("mtav1"),
-        "nekodrop-quickshare" => Some("quickshare"),
-        "nekodrop-xiaomi" => Some("xiaomi"),
         "nekodrop-service" | "nekodrop-service-rs" => Some("service"),
         "nekodrop-cli" => Some("cli"),
         "nekodrop-flclash-link" => Some("flclash-link"),
@@ -46,11 +33,6 @@ fn applet_from_argv0(argv0: Option<&str>) -> Option<&'static str> {
 fn dispatch(applet: &str, args: Vec<String>) -> Option<ExitCode> {
     match applet {
         "airdrop" => Some(nekodrop_airdrop::cli::run_from_args(args)),
-        "localsend" => Some(nekodrop_localsend::cli::run_from_args(args)),
-        "mta" => Some(nekodrop_mta::run_from_args(args)),
-        "mtav1" => Some(nekodrop_mtav1::run_from_args(args)),
-        "quickshare" => Some(nekodrop_quickshare::cli::run_from_args(args)),
-        "xiaomi" => Some(nekodrop_xiaomi::run_from_args(args)),
         "service" | "service-rs" => Some(nekodrop_service::run_from_args(args)),
         "cli" => Some(nekodrop_cli::run_from_args(args)),
         "flclash-link" => Some(nekodrop_flclash_link::run_from_args(args)),
@@ -63,11 +45,6 @@ fn run_all_selftests() -> ExitCode {
         ("airdrop", &["--selftest"]),
         ("flclash-link", &["--selftest"]),
         ("service", &["--selftest"]),
-        ("localsend", &["--selftest"]),
-        ("quickshare", &["--selftest"]),
-        ("mta", &["--selftest"]),
-        ("mtav1", &["--selftest"]),
-        ("xiaomi", &["--selftest"]),
         ("cli", &["selftest"]),
     ];
     for (applet, args) in checks {
@@ -148,7 +125,7 @@ mod tests {
     /// AirDrop checks its TLS channel and Xiaomi its keys. No radio is involved.
     #[test]
     fn all_protocols_pass_their_selftests_at_the_same_time() {
-        const APPLETS: [&str; 6] = ["airdrop", "localsend", "quickshare", "mta", "mtav1", "xiaomi"];
+        const APPLETS: [&str; 1] = ["airdrop"];
         for round in 0..3 {
             let start = std::sync::Barrier::new(APPLETS.len());
             let failed: Vec<&str> = std::thread::scope(|scope| {

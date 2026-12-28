@@ -44,11 +44,7 @@ fn validate(doc: &V, measured: bool) -> Result<(), String> {
     let mut controls = HashSet::new();
     let mut fields = HashSet::new();
     let mut num = 0;
-    let accessible = |v:&V| v.get("ariaLabel").is_none_or(|x|x.as_str().is_some_and(|s| {
-        !s.trim().is_empty() && s.chars().count()<=120 && !s.chars().any(char::is_control)
-    }));
     let mut check_id = |a: &V| -> Result<(), String> {
-        check(accessible(a))?;
         let id = text(a, "id");
         check(
             key(id) && controls.insert(id.to_string()) && (measured || a.get("native").is_none()),
@@ -59,7 +55,6 @@ fn validate(doc: &V, measured: bool) -> Result<(), String> {
         check(text(section, "title").len() <= 160 && section["rows"].is_array())?;
         for r in list(section, "rows") {
             num += 1;
-            check(accessible(r))?;
             check(
                 num <= 120
                     && text(r, "hint").len() <= 1024
@@ -255,17 +250,9 @@ fn control(
     if disabled || a["disabled"] == true {
         return div().child(d.opacity(0.45));
     }
-    let button = click(d, 120000 + id, cx, move |s, w, cx| {
+    div().child(click(d, 120000 + id, cx, move |s, w, cx| {
         activate(s, w, cx, slot, rev, &a)
-    });
-    let title = ["ariaLabel", "label", "title", "id"].into_iter()
-        .map(|key| text(b,key)).find(|s| !s.trim().is_empty()).unwrap_or(&page.name).to_owned();
-    div().child(match text(b,"kind") {
-        "switch" => accessibility::toggle(button, title, b["checked"]==true),
-        "checkbox" => button.role(Role::CheckBox).aria_label(title)
-            .aria_toggled(if b["checked"]==true {Toggled::True} else {Toggled::False}),
-        _ => button.aria_label(title),
-    })
+    }))
 }
 impl Ui {
     pub(super) fn app_footer(&self, mut d: Div, y: f32, cx: &mut Context<Self>) -> Div {
@@ -405,21 +392,18 @@ impl Ui {
                     "input" => {
                         let id = text(r, "id").to_owned();
                         let edit = drafts.entry((slot, page.rev, id)).or_insert_with(|| {
-                            input::Edit::named(cx, text(r, "value").to_owned(), false, r["ariaLabel"].as_str().unwrap_or(&title).to_owned())
+                            input::Edit::make(cx, text(r, "value").to_owned(), false)
                         });
                         let y = g.row(cx, title, hint, 235., false);
                         g.child(at(285., y - 16., 235., 32.).child(edit.clone()));
                     }
                     "progress" => {
                         let pct = r["percent"].as_u64().unwrap_or(0).min(100);
-                        let y = g.row(cx, title.clone(), hint, 75., false);
+                        let y = g.row(cx, title, hint, 75., false);
                         g.child(txt(463., y, 56., format!("{pct}%"), 12., TEAL));
                         g.append(
                             15.,
-                            at(32., 0., 488., 4.).shape(Part::Progress, parts::ROUND).bg(rgb(EDGE))
-                                .id(("plugin-progress",n)).role(Role::ProgressIndicator)
-                                .aria_label(r["ariaLabel"].as_str().unwrap_or(&title).to_owned())
-                                .aria_min_numeric_value(0.).aria_max_numeric_value(100.).aria_numeric_value(pct as f64).child(
+                            at(32., 0., 488., 4.).shape(Part::Progress, parts::ROUND).bg(rgb(EDGE)).child(
                                 at(0., 0., 4.88 * pct as f32, 4.)
                                     .shape(Part::Progress, parts::ROUND)
                                     .bg(rgb(TEAL)),
@@ -498,15 +482,4 @@ mod tests {
         d["sections"][0]["rows"][1]["hint"] = json!("x".repeat(1025));
         assert!(validate(&d, false).is_err());
     }
-}
-
-#[cfg(test)]
-#[::core::prelude::v1::test]
-fn accessible_names_do_not_extend_page_capabilities() {
-    let mut doc=json!({"schema":"nekopage/1","route":"main","sections":[{"rows":[
-        {"kind":"switch","id":"enable","ariaLabel":"Enable notifications","title":"Alerts"}
-    ]}]});
-    assert!(validate(&doc,false).is_ok());
-    doc["sections"][0]["rows"][0]["ariaLabel"]=json!("a".repeat(121));
-    assert!(validate(&doc,false).is_err());
 }

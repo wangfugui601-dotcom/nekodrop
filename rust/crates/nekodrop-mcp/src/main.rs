@@ -97,10 +97,6 @@ fn host(name: &str, args: &Value) -> Result<Value, &'static str> {
     if v.get("error").is_some() {
         return Err(match v["error"].as_str() {
             Some("report_save_failed") => "Could not save. Use prepare_feedback with kind=group for the full report in chat.",
-            Some("result_too_large") => "Result exceeds the local response limit. Narrow the selection.",
-            Some("action_failed") => "The desktop operation failed. Check its local status before retrying.",
-            Some("stale_target") => "Selection changed or unavailable. Refresh the list before retrying.",
-            Some("bad_argument") => "Invalid selection or value. Read the matching list tool first.",
             Some("read_only") => "Read only. Enable changes in nekodrop.",
             Some("trial_permission") => "Enable radio trials in AI assistant.",
             Some("unsupported") => "Option unavailable on this radio.",
@@ -235,9 +231,6 @@ fn tools() -> Value {
         json!({"date":{"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},"direction":{"enum":["sent","received","all"]},"status":{"enum":["done","failed","cancelled","declined","all"]}}));
     query("log_query","Individual classified events, newest first. Last 60 minutes since MCP activation, up to 8192. Use inclusive since_ms and until_ms; check window for coverage. Use overview.trace for transfer stages.",
         json!({"until_ms":{"type":"integer","minimum":0},"since_ms":{"type":"integer","minimum":0},"source":{"enum":["all","service","airdrop","localsend","mta","xiaomi","xiaomi-lyra","huaweishare","quickshare"]},"category":{"enum":["all","certificate","timeout","peer_changed","permission","storage","connection","radio","authentication","failure","warning","stopped","start_failed"]}}));
-    for spec in nekodrop_mcp::controls::TOOLS {
-        list.push(spec.schema());
-    }
     json!({"tools":list})
 }
 fn search(q: &str) -> Vec<Value> {

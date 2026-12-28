@@ -68,7 +68,8 @@ impl Desktop {
             self.transfers.lock().unwrap().cancel_defaults();
         }
         match cmd {
-            key if key.starts_with("appleid_")||key.starts_with("mac_import_")||key.starts_with("xiaomi_lyra_")=>return self.account_action(cmd,a).await,
+            // Local-only build: no Apple ID / Xiaomi account actions.
+            key if key.starts_with("appleid_")||key.starts_with("mac_import_")||key.starts_with("xiaomi_lyra_")=>return Err("accounts disabled in local build".into()),
             "install_theme_file"|"remove_custom_theme"|"import_theme_dialog"|"install_store_theme"=>return self.theme_action(app,cmd,a).await,
             "get_settings_bundle"=>{self.fetch_cards().await;return self.bundle(app)},
             "select_manual_card"|"get_cards"|"mta_bluetooth_diagnostics"|"save_mta_diagnostics"|"run_diagnostic_report"|"start_windows_service"=>return self.radio_action(cmd,a).await,

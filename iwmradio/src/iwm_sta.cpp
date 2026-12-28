@@ -28,8 +28,6 @@
 namespace {
 
 constexpr unsigned kStaMac = 0; /* ROLE SWAP EXPERIMENT: station MAC 0 (TSF A), listener MAC 1 (TSF B) */
-constexpr unsigned kStaPhy = 1;     /* pre-added at init (IWM_NUM_PHY_CTX = 3) */
-constexpr unsigned kStaBinding = 1; /* separate binding for cross-channel STA beside PHY 0 / binding 0 */
 const uint32_t kStaMacId = IWM_FW_CMD_ID_AND_COLOR(kStaMac, 0);
 constexpr uint8_t kStaBeaconInterval = 100;
 
@@ -92,29 +90,6 @@ bool IwmDevice::send_binding_shared(bool with_sta) {
   const int err = send_cmd_status(IWM_BINDING_CONTEXT_CMD, &cmd, sz, &st);
   if (err || st != 0) {
     _log("station: binding " + std::string(with_sta ? "shared" : "listener-only") + " refused err=" +
-         std::to_string(err) + " status=" + sta_hex32(st));
-    return false;
-  }
-  return true;
-}
-
-bool IwmDevice::send_binding_sta(uint32_t action, uint8_t channel) {
-  iwm_binding_cmd cmd{};
-  cmd.id_and_color = htole32(IWM_FW_CMD_ID_AND_COLOR(kStaBinding, 0));
-  cmd.action = htole32(action);
-  cmd.phy = htole32(IWM_FW_CMD_ID_AND_COLOR(kStaPhy, 0));
-  cmd.macs[0] = htole32(kStaMacId);
-  for (unsigned i = 1; i < IWM_MAX_MACS_IN_BINDING; i++)
-    cmd.macs[i] = htole32(IWM_FW_CTXT_INVALID);
-  cmd.lmac_id = htole32((channel <= 14 || !_fw.has_capa(IWM_UCODE_TLV_CAPA_CDB_SUPPORT))
-                            ? IWM_LMAC_24G_INDEX : IWM_LMAC_5G_INDEX);
-  const size_t sz = _fw.has_capa(IWM_UCODE_TLV_CAPA_BINDING_CDB_SUPPORT)
-                        ? sizeof(iwm_binding_cmd) : sizeof(iwm_binding_cmd_v1);
-  uint32_t st = 0;
-  const int err = send_cmd_status(IWM_BINDING_CONTEXT_CMD, &cmd, sz, &st);
-  if (err || st != 0) {
-    _log("station: binding " + std::string(action == IWM_FW_CTXT_ACTION_ADD ? "add" : "remove") +
-         " (PHY 1 / ch " + std::to_string(channel) + ") refused err=" +
          std::to_string(err) + " status=" + sta_hex32(st));
     return false;
   }
@@ -332,63 +307,41 @@ bool IwmDevice::sta_join(const StaParams &p) {
     if (_sta_leave_pending) { _sta_leave_pending = false; sta_teardown(true); }
     else sta_teardown(true);
   }
+  if (p.channel != _channel) {
+    _log("station: AP channel " + std::to_string(p.channel) + " differs from listener channel " +
+         std::to_string(_channel) + "; staying with the listener");
+    return false;
+  }
   if (_mac_added && std::memcmp(p.addr, _mon_mac.data(), 6) == 0) {
     _log("station: station address equals the listener address; refusing");
     return false;
   }
-  const bool shared = (p.channel == _channel) || _sta_first_mode;
-  _sta_shared_binding = shared;
   StaParams sp = p;
   if (sp.width == 0) sp.width = 20;
-  if (shared && sp.width > _width_mhz) sp.width = _width_mhz;
+  if (sp.width > _width_mhz) sp.width = _width_mhz;
   _sta_params = sp;
 
-  if (!shared) {
-    /* Cross-channel STA: tune pre-added PHY 1 to the AP's channel at 20 MHz
-     * for AUTH/ASSOC (widened to _sta_params.width after association). */
-    if (!send_phy_ctxt(kStaPhy, _sta_params.channel, 20, IWM_FW_CTXT_ACTION_MODIFY)) {
-      _log("station: cross-channel PHY 1 modify refused for ch " + std::to_string(_sta_params.channel));
-      _sta_shared_binding = false;
-      return false;
-    }
-  }
-
-  if (!send_mac_ctxt_sta(IWM_FW_CTXT_ACTION_ADD, _sta_params, false, 0, 0, 0)) {
-    _sta_shared_binding = false;
-    return false;
-  }
+  if (!send_mac_ctxt_sta(IWM_FW_CTXT_ACTION_ADD, _sta_params, false, 0, 0, 0)) return false;
   _sta_mac_added = true;
 
-  if (shared) {
-    /* Same channel: turn the listener's IN_PROMISC off so MAC 1 does not pass
-     * MAC 0's encrypted unicast frames (iwx_sta.cpp #071b; ForbiddenItlwm).
-     * Only when the listener MAC context actually exists: in STA-first mode the
-     * listener (MAC 1) has not been ADDed yet, and MODIFYing a non-existent MAC
-     * context makes 9560 firmware assert (LMAC 0x341C). */
-    if (_promisc && _mac_added) {
-      _promisc = false;
-      if (!send_mac_ctxt(IWM_FW_CTXT_ACTION_MODIFY, _mon_mac.data())) {
-        _log("station: listener filter update refused; rolling back");
-        sta_teardown(true);
-        return false;
-      }
-    }
-    if (!send_binding_shared(true)) {
-      sta_teardown(true);
-      return false;
-    }
-  } else {
-    if (!send_binding_sta(IWM_FW_CTXT_ACTION_ADD, _sta_params.channel)) {
+  /* Same channel: turn the listener's IN_PROMISC off so MAC 0 does not pass
+   * MAC 1's encrypted unicast frames (iwx_sta.cpp #071b; ForbiddenItlwm).
+   * Only when the listener MAC context actually exists: in STA-first mode the
+   * listener (MAC 1) has not been ADDed yet, and MODIFYing a non-existent MAC
+   * context makes 9560 firmware assert (LMAC 0x341C). */
+  if (_promisc && _mac_added) {
+    _promisc = false;
+    if (!send_mac_ctxt(IWM_FW_CTXT_ACTION_MODIFY, _mon_mac.data())) {
+      _log("station: listener filter update refused; rolling back");
       sta_teardown(true);
       return false;
     }
   }
-  _sta_binding_added = true;
-  if (!shared && !send_time_quota(true)) {
-    _log("station: cross-channel TIME_QUOTA_CMD refused");
+  if (!send_binding_shared(true)) {
     sta_teardown(true);
     return false;
   }
+  _sta_binding_added = true;
 
   bool ok = true;
   for (unsigned i = 0; i < IWM_AC_NUM && ok; i++) {
@@ -405,18 +358,10 @@ bool IwmDevice::sta_join(const StaParams &p) {
   _sta_assoc = false;
   send_sta_protect_session();
   send_sta_lq();
-  char b[160];
-  if (shared) {
-    std::snprintf(b, sizeof(b),
-                  "station: joining %02x:%02x:%02x:%02x:%02x:%02x on channel %u (shared PHY 0 with listener)",
-                  _sta_params.bssid[0], _sta_params.bssid[1], _sta_params.bssid[2], _sta_params.bssid[3],
-                  _sta_params.bssid[4], _sta_params.bssid[5], _sta_params.channel);
-  } else {
-    std::snprintf(b, sizeof(b),
-                  "station: joining %02x:%02x:%02x:%02x:%02x:%02x on channel %u (cross-channel PHY 1 / binding 1 beside listener ch %u)",
-                  _sta_params.bssid[0], _sta_params.bssid[1], _sta_params.bssid[2], _sta_params.bssid[3],
-                  _sta_params.bssid[4], _sta_params.bssid[5], _sta_params.channel, _channel);
-  }
+  char b[144];
+  std::snprintf(b, sizeof(b), "station: joining %02x:%02x:%02x:%02x:%02x:%02x on channel %u (shared PHY 0 with listener, MAC 1)",
+                _sta_params.bssid[0], _sta_params.bssid[1], _sta_params.bssid[2], _sta_params.bssid[3],
+                _sta_params.bssid[4], _sta_params.bssid[5], _sta_params.channel);
   _log(b);
   return true;
 }
@@ -433,7 +378,7 @@ void IwmDevice::sta_join_update(const StaParams &p) {
   _sta_params.ap_vht_cap = p.ap_vht_cap;
   _sta_params.beacon_int = p.beacon_int;
   _sta_params.width = p.width ? p.width : _sta_params.width;
-  if (_sta_shared_binding && _sta_params.width > _width_mhz) _sta_params.width = _width_mhz;
+  if (_sta_params.width > _width_mhz) _sta_params.width = _width_mhz;
   _sta_params.beacon_tsf = p.beacon_tsf;
   _sta_params.dtim_count = p.dtim_count;
 }
@@ -441,15 +386,6 @@ void IwmDevice::sta_join_update(const StaParams &p) {
 bool IwmDevice::sta_associated(uint16_t aid, uint8_t dtim_period) {
   if (!_sta_active || !_sta_mac_added) return false;
   _sta_assoc = false;
-  if (!_sta_shared_binding && _sta_params.width > 20) {
-    if (!send_phy_ctxt(kStaPhy, _sta_params.channel, _sta_params.width, IWM_FW_CTXT_ACTION_MODIFY)) {
-      _log("station: wide PHY 1 (" + std::to_string(_sta_params.width) + " MHz) refused, staying at 20 MHz");
-      _sta_params.width = 20;
-    } else {
-      _log("station: widened PHY 1 on ch " + std::to_string(_sta_params.channel) + " to " +
-           std::to_string(_sta_params.width) + " MHz");
-    }
-  }
   if (!send_mac_ctxt_sta(IWM_FW_CTXT_ACTION_MODIFY, _sta_params, true, aid,
                          static_cast<uint16_t>(_sta_params.beacon_int ? _sta_params.beacon_int : kStaBeaconInterval),
                          dtim_period)) {
@@ -460,8 +396,6 @@ bool IwmDevice::sta_associated(uint16_t aid, uint8_t dtim_period) {
     _log("station: association ADD_STA update refused");
     return false;
   }
-  send_mac_power_for(kStaMacId);
-  send_sta_lq();
   _sta_assoc = true;
   _log("station: associated, AID " + std::to_string(aid & 0x3fff));
   return true;
@@ -502,24 +436,15 @@ uint32_t IwmDevice::sta_tx_rate(const TxRate &rate) const {
     case TxRate::Vht: {
       if (!has2) return 0x07u | IWM_RATE_MCS_HT_MSK | IWM_RATE_MCS_SGI_MSK | single;
       unsigned mcs = rate.mcs > 9 ? 9 : rate.mcs;
-      const uint32_t bw = (_sta_params.width >= 80 && _sta_params.channel > 14) ? IWM_RATE_MCS_CHAN_WIDTH_80
-                          : (_sta_params.width >= 40)                          ? IWM_RATE_MCS_CHAN_WIDTH_40
-                                                                               : IWM_RATE_MCS_CHAN_WIDTH_20;
-      if (bw == IWM_RATE_MCS_CHAN_WIDTH_20 && mcs > 8) mcs = 8;
       return mcs | (1u << IWM_RATE_VHT_MCS_NSS_POS) | IWM_RATE_MCS_VHT_MSK |
-             IWM_RATE_MCS_LDPC_MSK | bw | IWM_RATE_MCS_SGI_MSK |
+             IWM_RATE_MCS_LDPC_MSK | IWM_RATE_MCS_CHAN_WIDTH_80 | IWM_RATE_MCS_SGI_MSK |
              IWM_RATE_MCS_ANT_AB_MSK;
     }
     case TxRate::Auto:
-      if (_sta_params.vht && _sta_params.mimo && has2 && _sta_params.channel > 14) {
-        const uint32_t bw = (_sta_params.width >= 80) ? IWM_RATE_MCS_CHAN_WIDTH_80
-                            : (_sta_params.width >= 40) ? IWM_RATE_MCS_CHAN_WIDTH_40
-                                                        : IWM_RATE_MCS_CHAN_WIDTH_20;
-        const uint32_t mcs = (bw == IWM_RATE_MCS_CHAN_WIDTH_20) ? 8u : 9u;
-        return mcs | (1u << IWM_RATE_VHT_MCS_NSS_POS) | IWM_RATE_MCS_VHT_MSK |
-               IWM_RATE_MCS_LDPC_MSK | bw | IWM_RATE_MCS_SGI_MSK |
+      if (_sta_params.vht && _sta_params.mimo && has2)
+        return 9u | (1u << IWM_RATE_VHT_MCS_NSS_POS) | IWM_RATE_MCS_VHT_MSK |
+               IWM_RATE_MCS_LDPC_MSK | IWM_RATE_MCS_CHAN_WIDTH_80 | IWM_RATE_MCS_SGI_MSK |
                IWM_RATE_MCS_ANT_AB_MSK;
-      }
       if (_sta_params.ht) {
         if (_sta_params.mimo && has2) return 0x0Fu | IWM_RATE_MCS_HT_MSK | IWM_RATE_MCS_SGI_MSK | both;
         return 0x07u | IWM_RATE_MCS_HT_MSK | IWM_RATE_MCS_SGI_MSK | single;
@@ -632,9 +557,8 @@ bool IwmDevice::sta_tx_frame(const uint8_t *frame, size_t len, const TxRate &rat
   tx->rts_retry_limit = mgmt ? 7 : 7;
   tx->data_retry_limit = mgmt ? 3 : 7;
   tx->pm_frame_timeout = htole16(mgmt ? 2 : 0);
-  const uint32_t mgmt_rate = (_sta_params.channel <= 14 ? (0x0Au | IWM_RATE_MCS_CCK_MSK) : 0x0Du) |
-                             ((valid_tx_ant() & 1u) ? IWM_RATE_MCS_ANT_A_MSK : IWM_RATE_MCS_ANT_B_MSK);
-  tx->rate_n_flags = htole32(mgmt ? mgmt_rate : sta_tx_rate(rate));
+  tx->rate_n_flags = htole32(mgmt ? (0x0Du | ((valid_tx_ant() & 1u) ? IWM_RATE_MCS_ANT_A_MSK : IWM_RATE_MCS_ANT_B_MSK))
+                                  : sta_tx_rate(rate));
   uint32_t flags = IWM_TX_CMD_FLG_ACK | IWM_TX_CMD_FLG_SEQ_CTL;
   if (do_encrypt) {
     tx->sec_ctl = IWM_TX_CMD_SEC_CCM;
@@ -843,7 +767,6 @@ void IwmDevice::sta_teardown(bool full) {
     _sta_time_event_active = false;
     _sta_mac_added = false;
     _sta_binding_added = false;
-    _sta_shared_binding = false;
     _sta_ptk_valid = _sta_gtk_valid = false;
     _sta_ba_tids = 0;
     std::memset(_sta_baid, 0xff, sizeof(_sta_baid));
@@ -867,15 +790,8 @@ void IwmDevice::sta_teardown(bool full) {
       if (err) _log("station: REMOVE_STA refused (" + std::to_string(err) + ")");
     }
     if (_sta_binding_added) {
-      if (_sta_shared_binding) {
-        send_binding_shared(false);
-      } else {
-        /* Restore 100% quota to binding 0 BEFORE removing binding 1. */
-        send_time_quota(false);
-        send_binding_sta(IWM_FW_CTXT_ACTION_REMOVE, _sta_params.channel);
-      }
+      send_binding_shared(false);
       _sta_binding_added = false;
-      _sta_shared_binding = false;
     }
     if (_sta_mac_added) {
       send_mac_ctxt_sta(IWM_FW_CTXT_ACTION_REMOVE, _sta_params, false, 0, 0, 0);
@@ -894,7 +810,6 @@ void IwmDevice::sta_teardown(bool full) {
   }
   _sta_active = false;
   _sta_assoc = false;
-  _sta_shared_binding = false;
   _sta_ptk_valid = _sta_gtk_valid = false;
   _sta_ba_tids = 0;
   std::memset(_sta_baid, 0xff, sizeof(_sta_baid));

@@ -52,7 +52,6 @@ pub(super) fn open(ui: &mut Ui, owner: &mut Window, cx: &mut Context<Ui>) {
     let Some(live) = ui.live.clone() else { return };
     let handle = placement::handle(owner);
     let pos = Bounds::new(owner.bounds().center() - point(px(262.), px(284.)), size(px(524.), px(568.)));
-    chrome::set_owner_enabled(handle, false);
     let result = cx.open_window(WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(pos)),
         titlebar: None, is_resizable: false, is_minimizable: false,
@@ -79,7 +78,7 @@ pub(super) fn open(ui: &mut Ui, owner: &mut Window, cx: &mut Context<Ui>) {
                 f
             });
             cx.observe(&fields[0], |_: &mut Form, _, cx| cx.notify()).detach();
-            fields[0].read(cx).focus.as_ref().unwrap().clone().focus(win,cx);
+            fields[0].read(cx).focus.as_ref().unwrap().focus(win);
             collect(&live,cx);
             let random = || uuid::Uuid::new_v4().simple().to_string();
             Form {
@@ -90,12 +89,8 @@ pub(super) fn open(ui: &mut Ui, owner: &mut Window, cx: &mut Context<Ui>) {
             }
         })
     });
-    cx.spawn(async move |weak, cx| {
-        if result.await.is_err() {
-            chrome::set_owner_enabled(handle, true);
-            let _ = weak.update(cx, |ui, cx| { ui.prefs.message = L::t("about.failed"); cx.notify(); });
-        }
-    }).detach();
+    if result.is_ok() { chrome::set_owner_enabled(handle, false); }
+    else { ui.prefs.message = L::t("about.failed"); }
 }
 
 fn collect(live: &live::Live, cx: &mut Context<Form>) {
@@ -151,6 +146,10 @@ fn pick() -> Result<Option<Vec<u8>>, ()> {
 }
 
 fn send(body: Vec<u8>) -> Result<&'static str, u16> {
+    // Local-only build: feedback/diagnostics are never uploaded.
+    let _ = body;
+    return Err(0);
+    #[allow(unreachable_code)]
     // The second production origin serves only public tickets, never admin sessions.
     const SECONDARY: &str = "https://nekodrop-studiozhe.pages.dev/";
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| 0u16)?;
@@ -222,12 +221,11 @@ impl Form {
 
 impl Render for Form {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        crate::LABEL_INDEX.with(|n| n.set(0));
-        let mut d = div().on_key_down(accessibility::dialog_tab).size_full().relative().bg(material::background(w, cx)).font_family(ui_face())
+        let mut d = div().size_full().relative().bg(material::background(w, cx)).font_family(ui_face())
             .child(at(0.,0.,480.,42.).window_control_area(WindowControlArea::Drag))
             .child(strong(txt(20.,21.,438.,L::t("about.bug"),14.,INK)))
             .child(at(0.,42.,524.,1.).bg(rgb(EDGE)))
-            .child(click(at(481.,0.,43.,42.).child(icon(20.,21.,"\u{e8bb}",11.,SUB)),1,cx,|_,w,_|w.remove_window()).aria_label(L::t("send.close")));
+            .child(click(at(481.,0.,43.,42.).child(icon(20.,21.,"\u{e8bb}",11.,SUB)),1,cx,|_,w,_|w.remove_window()));
         if let Some(link) = self.receipt.clone() {
             let copy = link.clone();
             return d.child(icon(34.,100.,"\u{e73e}",24.,TEAL))

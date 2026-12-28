@@ -205,9 +205,9 @@ fn join(name: &str, password: &str, auto: Option<bool>, hidden: bool) -> Value {
 impl Form {
     pub fn init(&mut self, cx: &mut App) {
         self.fields = Some([
-            Edit::named(cx, String::new(), true, L::t("wifi.password")),
-            Edit::named(cx, String::new(), false, L::t("wifi.ssid")),
-            Edit::named(cx, String::new(), true, L::t("wifi.password")),
+            Edit::make(cx, String::new(), true),
+            Edit::make(cx, String::new(), false),
+            Edit::make(cx, String::new(), true),
         ]);
         self.auto = true;
     }
@@ -320,7 +320,7 @@ impl Ui {
         let viewport=(f32::from(w.viewport_size().height) - top_inset - bottom_inset - 52.).max(1.);
         let root=d.child(at(16.,top - 32.,forms::WIDTH-32.,32.).flex().items_center()
             .child(strong(label("Wi-Fi",20.,INK))));
-        let pan = cx.listener(|ui, e: &ScrollEvent, w, cx| {
+        let pan = cx.listener(|ui, e: &ScrollWheelEvent, w, cx| {
             #[cfg(windows)]
             if super::touch::pan_delta().is_some() {
                 ui.wheel(e, w, cx);
@@ -333,7 +333,7 @@ impl Ui {
                 .track_scroll(&self.scroll)
                 .overflow_y_scroll()
                 .child(div().relative().w_full().h(px(full)).flex_shrink_0()
-                    .on_scroll(pan).child(body)))
+                    .on_scroll_wheel(pan).child(body)))
         };
         d=at(0.,-40.,forms::WIDTH,viewport);
         let wifi = &self.state.wifi;
@@ -378,7 +378,7 @@ impl Ui {
         }
         let fields = self.wlan.fields.clone().unwrap();
         if std::mem::take(&mut self.wlan.focus) {
-            w.focus(&fields[0].read(cx).focus.clone().unwrap(),cx)
+            w.focus(fields[0].read(cx).focus.as_ref().unwrap())
         }
         let scan = wifi["scanning"] == true;
         let heading = if connected {
@@ -817,12 +817,12 @@ fn localize_wifi_error(raw: &str) -> String {
                             cx,
                             |s, _, cx| s.submit_wifi(false, cx),
                         ))
-                        .child(accessibility::toggle(click(
+                        .child(click(
                             pages::toggle(12., 99., self.wlan.auto,self.still),
                             18000 + i,
                             cx,
                             |s, _, _| s.wlan.auto = !s.wlan.auto,
-                        ), L::t("wifi.autoConnect"), self.wlan.auto))
+                        ))
                         .child(txt(57., 109., 150., L::t("wifi.autoConnect"), 12., SUB));
                 }
             }
@@ -867,7 +867,7 @@ fn localize_wifi_error(raw: &str) -> String {
                         INK,
                     )))
                     .child(txt(252., 22., 127., L::t("wifi.autoConnect"), 11., SUB))
-                    .child(accessibility::toggle(click(
+                    .child(click(
                         pages::toggle(383., 11., auto,self.still),
                         12000 + i,
                         cx,
@@ -876,7 +876,7 @@ fn localize_wifi_error(raw: &str) -> String {
                                 json!({"do":"wifi-auto","ssid":target,"on":!auto}),
                             ))
                         },
-                    ), L::t("wifi.autoConnect"), auto))
+                    ))
                     .child(if current {
                         strong(txt(423., 22., 56., L::t("wifi.connected"), 11., TEAL))
                     } else {

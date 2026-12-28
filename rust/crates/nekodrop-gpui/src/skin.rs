@@ -832,11 +832,9 @@ impl Ui {
                 } else {
                     6.
                 };
-            let spoken = if key.is_empty() { system_label.clone() } else { title(t).to_owned() };
             dots = dots.child(click(control, 18000 + i, cx, move |s, _, _| {
                 s.accent = key.clone()
-            }).aria_label(format!("{} · {}", L::t("set.accent"), spoken))
-              .aria_toggled(if active { Toggled::True } else { Toggled::False }));
+            }));
         }
         let dy=y-52.;
         let h=124.+dy;

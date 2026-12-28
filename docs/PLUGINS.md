@@ -465,15 +465,3 @@ A pull request adding `themes/<id>/` to `nekodrop-store`: `<id>.nekotheme`
 `nekodrop.exe --validate-theme <id>.nekotheme` first. A theme may contain only
 `theme.json`, `styles.xaml`, images in `assets/` and fonts in `fonts/`; the
 store's CI refuses anything else.
-
-### Accessible pages / 无障碍页面
-
-For `nekopage/1`, supply a short localized `ariaLabel` on an input, checkbox, switch, progress row, button or footer action. Use 1–120 characters without control characters. Example:
-
-```json
-{"kind":"switch","id":"auto","title":"Auto","ariaLabel":"Automatically save incoming photos","checked":true}
-```
-
-The host uses the visible label or title when a spoken name is absent. Keep IDs stable and action names distinct. Publish a new page when checked state, availability or progress changes. The desktop resolves `plugin_control` against the current owner and page revision through the same dispatch path as a click. Native-only and disabled actions are not dispatched.
-
-插件作者可为输入框、复选框、开关、进度、按钮与页脚操作提供本地化读屏名称。状态改变后重新发布页面，保留控件 ID。无需增加插件权限。

@@ -23,8 +23,11 @@ fn main() {
             .set_version_info(VersionInfo::FILEVERSION, numeric)
             .set_version_info(VersionInfo::PRODUCTVERSION, numeric)
             .compile().expect("embed nekodrop icon and version");
-        // gpui_platform selects gpui/windows-manifest on Windows. It embeds
-        // common controls v6, Win10 compatibility and PerMonitorV2 under ID 1.
-        // Linking another manifest under the same ID breaks CVTRES.
+        println!("cargo:rerun-if-changed=app.manifest");
+        println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
+        println!(
+            "cargo:rustc-link-arg=/MANIFESTINPUT:{}/app.manifest",
+            env!("CARGO_MANIFEST_DIR")
+        );
     }
 }

@@ -390,6 +390,11 @@ pub struct PluginHost {
 
 impl PluginHost {
     pub fn load(root: &Path) -> Self {
+        // Local-only build: third-party plugins are never loaded or run,
+        // even if a previous official install left them on disk.
+        let _ = root;
+        return Self::default();
+        #[allow(unreachable_code)]
         let mut host = Self::default();
         let Ok(entries) = std::fs::read_dir(root) else {
             return host;

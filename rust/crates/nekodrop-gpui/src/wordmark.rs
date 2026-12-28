@@ -611,7 +611,7 @@ impl Ui {
             if s.quick_popup.take().is_none() {
                 s.quick_popup = Some(Instant::now())
             }
-        }).aria_label(L::t("tray.settings")).aria_expanded(self.quick_popup.is_some()))
+        }))
     }
 }
 

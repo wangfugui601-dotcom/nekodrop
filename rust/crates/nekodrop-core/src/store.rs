@@ -490,7 +490,9 @@ impl StoreCatalog {
 
     /// Loads the signed official catalog and all user-configured `sources` repositories.
     pub async fn load(sources: &[String]) -> (Vec<StoreEntry>, Vec<ThemeEntry>, Vec<String>) {
-        Self::load_with_base(sources, "https://raw.githubusercontent.com/", "https://api.github.com/").await
+        // Local-only build: no plugin/theme store, no catalog fetch.
+        let _ = sources;
+        (Vec::new(), Vec::new(), Vec::new())
     }
 
     pub fn experiment_entries(text:&str,source:&str,out:&mut Vec<Value>){
@@ -508,6 +510,10 @@ impl StoreCatalog {
         }
     }
     pub async fn download_experiment(v:&Value)->Option<Vec<u8>>{
+        // Local-only build: experiments are never downloaded.
+        let _ = v;
+        return None;
+        #[allow(unreachable_code)]
         let url=v["download"].as_str()?;
         if !is_https_url(url){return None}
         let http=updater::build_http_client(Duration::from_secs(20),"nekodrop-store").ok()?;
@@ -523,6 +529,11 @@ impl StoreCatalog {
         Self::load_collect(sources,raw_base,api_base,&mut vec![]).await
     }
     pub async fn load_collect(sources:&[String],raw_base:&str,api_base:&str,experiments:&mut Vec<Value>)->(Vec<StoreEntry>,Vec<ThemeEntry>,Vec<String>){
+        // Local-only build: the store catalog is never fetched.
+        let _ = (sources, raw_base, api_base);
+        experiments.clear();
+        return (Vec::new(), Vec::new(), Vec::new());
+        #[allow(unreachable_code)]
         let mut seen_repos = HashSet::new();
         let mut repos = Vec::new();
         for s in sources {
@@ -630,6 +641,10 @@ impl StoreCatalog {
         folder: &Path,
         progress: Option<&(dyn Fn(u8) + Send + Sync)>,
     ) -> Option<PathBuf> {
+        // Local-only build: plugin packages are never downloaded.
+        let _ = (entry, folder, progress);
+        return None;
+        #[allow(unreachable_code)]
         let dest = folder.join(format!("{}-{}.nekoplugin", entry.manifest.id, entry.manifest.version));
         download_verified_package(
             &entry.download,
@@ -648,6 +663,10 @@ impl StoreCatalog {
         folder: &Path,
         progress: Option<&(dyn Fn(u8) + Send + Sync)>,
     ) -> Option<PathBuf> {
+        // Local-only build: theme packages are never downloaded.
+        let _ = (entry, folder, progress);
+        return None;
+        #[allow(unreachable_code)]
         let dest = folder.join(format!("{}.nekotheme", entry.id));
         download_verified_package(
             &entry.download,
@@ -662,6 +681,10 @@ impl StoreCatalog {
 
     /// Fetches a theme's preview image (bounded strictly to <= 2 MiB).
     pub async fn fetch_theme_preview(entry: &ThemeEntry) -> Option<Vec<u8>> {
+        // Local-only build: no preview downloads.
+        let _ = entry;
+        return None;
+        #[allow(unreachable_code)]
         if entry.preview.is_empty() {
             return None;
         }

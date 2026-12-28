@@ -100,12 +100,8 @@ int run_selftest(const std::filesystem::path &fw_dir) {
           "firmware advertises MULTI_QUEUE_RX_SUPPORT capability (bit 68)");
     check(fw.has_capa(IWM_UCODE_TLV_CAPA_CT_KILL_BY_FW),
           "firmware advertises CT_KILL_BY_FW (bit 74)");
-    check(fw.has_capa(IWM_UCODE_TLV_CAPA_DYNAMIC_QUOTA),
-          "firmware advertises DYNAMIC_QUOTA (bit 44) for multi-binding concurrency");
   }
   }
-  check(IWM_NUM_PHY_CTX >= 2u && IWM_MAX_BINDINGS >= 2u && sizeof(iwm_time_quota_cmd) == 64u,
-        "multi-PHY/binding quota constants and TIME_QUOTA_CMD match 64-byte ABI");
   check(iwm_is_discrete(0x2526) && !iwm_is_discrete(0xA370),
         "only the 9260 is set up as a discrete card");
 

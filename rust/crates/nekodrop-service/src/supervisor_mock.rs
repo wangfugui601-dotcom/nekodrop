@@ -2613,7 +2613,7 @@ fn category_retries_failed_reset_with_a_limit() {
 }
 
 #[test]
-fn intel_9560_joins_wifi_concurrently_on_both_awdl_and_cross_channels() {
+fn a_single_channel_radio_joins_wifi_on_the_routers_channel_or_runs_on_demand() {
     let start = |channel, pin_channel| {
         let profile = crate::card_catalog::match_active(r"PCI\VEN_8086&DEV_A370").unwrap();
         let h = Arc::new(MockHardwareBackend::with_profile(profile));
@@ -2630,11 +2630,20 @@ fn intel_9560_joins_wifi_concurrently_on_both_awdl_and_cross_channels() {
         s.tick(t);
         (s, h, t)
     };
-    for (channel, pin) in [(149, 0), (44, 0), (6, 0), (44, 149), (36, 0), (40, 0), (11, 0), (157, 0)] {
+    for (channel, pin) in [(149, 0), (44, 0), (6, 0), (44, 149)] {
         let (s, h, _) = start(channel, pin);
         let args = h.state().last_launch.as_ref().unwrap().args.clone();
-        assert!(args.iter().any(|a| a == "--sta-config"), "channel {channel}: {args:?}");
-        assert_eq!(s.lock().effective_mode(), NetMode::Concurrent, "channel {channel}");
-        assert_eq!(s.snapshot()["concurrentFallback"], "", "channel {channel}");
+        assert_eq!(args[0], channel.to_string());
+        assert!(args.iter().any(|a| a == "--sta-config"), "{args:?}");
+        assert_eq!(s.lock().effective_mode(), NetMode::Concurrent);
+    }
+    for channel in [36, 11, 157] {
+        let (s, h, t) = start(channel, 0);
+        s.tick(t + sec(1));
+        assert!(h.state().last_launch.is_none(), "channel {channel}");
+        assert!(!h.state().proxy);
+        assert_eq!(s.lock().effective_mode(), NetMode::OnDemand);
+        assert_eq!(s.snapshot()["concurrentFallback"], "channel");
+        assert!(s.lock().config.unsupported_networks.is_empty());
     }
 }

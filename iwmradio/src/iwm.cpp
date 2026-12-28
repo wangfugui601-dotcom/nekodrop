@@ -2013,35 +2013,24 @@ bool IwmDevice::send_mcast_filter_pass_all() {
   return send_cmd(IWM_MCAST_FILTER_CMD, &cmd, sizeof(cmd), false) == 0;
 }
 
-bool IwmDevice::send_mac_power_for(uint32_t mac_id_and_color) {
+bool IwmDevice::send_mac_power() {
   iwm_mac_power_cmd cmd{};
-  cmd.id_and_color = htole32(mac_id_and_color);
+  cmd.id_and_color = htole32(IWM_FW_CMD_ID_AND_COLOR(1, 0));
   cmd.keep_alive_seconds = htole16(25);
   return send_cmd(IWM_MAC_PM_POWER_TABLE, &cmd, sizeof(cmd), false) == 0;
 }
 
-bool IwmDevice::send_mac_power() {
-  return send_mac_power_for(IWM_FW_CMD_ID_AND_COLOR(1, 0));
-}
-
-bool IwmDevice::send_time_quota(bool with_sta_binding) {
+bool IwmDevice::send_time_quota() {
   if (_fw.has_capa(IWM_UCODE_TLV_CAPA_DYNAMIC_QUOTA)) {
-    if (!with_sta_binding)
-      _log("Firmware uses DYNAMIC_QUOTA (skipping static TIME_QUOTA_CMD)");
+    _log("Firmware uses DYNAMIC_QUOTA (skipping static TIME_QUOTA_CMD)");
     return true;
   }
   iwm_time_quota_cmd cmd{};
   for (unsigned i = 0; i < IWM_MAX_BINDINGS; i++) {
     cmd.quotas[i].id_and_color = htole32(IWM_FW_CTXT_INVALID);
   }
-  cmd.quotas[0].id_and_color = htole32(IWM_FW_CMD_ID_AND_COLOR(0, 0));
-  if (with_sta_binding) {
-    cmd.quotas[0].quota = htole32(IWM_MAX_QUOTA / 2);
-    cmd.quotas[1].id_and_color = htole32(IWM_FW_CMD_ID_AND_COLOR(1, 0));
-    cmd.quotas[1].quota = htole32(IWM_MAX_QUOTA / 2);
-  } else {
-    cmd.quotas[0].quota = htole32(IWM_MAX_QUOTA);
-  }
+  cmd.quotas[0].id_and_color = htole32(IWM_FW_CMD_ID_AND_COLOR(1, 0));
+  cmd.quotas[0].quota = htole32(IWM_MAX_QUOTA);
   return send_cmd(IWM_TIME_QUOTA_CMD, &cmd, sizeof(cmd), false) == 0;
 }
 
@@ -2821,8 +2810,8 @@ bool IwmDevice::set_promiscuous(bool on) {
    * listener RX (status 0x071b) and sends no hardware ACK, so the AP retries
    * and its rate control collapses the link to 6 Mb/s legacy (ForbiddenItlwm
    * iface108; WiFi+AirDrop concurrent mode 2026-12-27: 0.5 vs 2.5+ MB/s). */
-  if (on && (_sta_active || _sta_mac_added || _sta_leave_pending) && _sta_shared_binding) {
-    _log("Block Ack: promiscuous on refused while a same-channel station is active");
+  if (on && (_sta_active || _sta_mac_added || _sta_leave_pending)) {
+    _log("Block Ack: promiscuous on refused while the station is active");
     return false;
   }
   const bool prev = _promisc;
@@ -3137,22 +3126,11 @@ bool IwmDevice::set_channel(uint8_t channel, unsigned width_mhz) {
          std::to_string(channel) + ") skipped live");
     return false;
   }
-  if (_sta_active || _sta_mac_added) {
-    if (_sta_shared_binding && channel != _sta_params.channel) {
-      _log("channel change (" + std::to_string(_channel) + " -> " + std::to_string(channel) +
-           ") skipped while shared-PHY station is on ch " + std::to_string(_sta_params.channel));
-      return false;
-    }
-    if (!_sta_shared_binding && channel == _sta_params.channel) {
-      _log("channel change (" + std::to_string(_channel) + " -> " + std::to_string(channel) +
-           ") skipped to avoid colliding with cross-channel station on PHY 1");
-      return false;
-    }
-  }
   clear_all_rx_ba(true);
-  /* Keep IN_PROMISC off while a same-channel station shares PHY 0: turning it
-   * back on would bring back the 6 Mb/s legacy collapse. */
-  if (!_promisc && !((_sta_active || _sta_mac_added || _sta_leave_pending) && _sta_shared_binding))
+  /* Keep IN_PROMISC off while the station is bound: turning it back on here
+   * would bring back the 6 Mb/s legacy collapse. Only the listener mode
+   * (no station) restores promiscuous on a channel move. */
+  if (!_promisc && !_sta_active && !_sta_mac_added && !_sta_leave_pending)
     set_promiscuous(true);
   const uint8_t old_ch = _channel;
   const unsigned old_w = _width_mhz;
@@ -3171,10 +3149,10 @@ bool IwmDevice::set_mac_address(const uint8_t mac[6]) {
   if (std::memcmp(_mon_mac.data(), mac, 6) == 0) return true;
   clear_all_rx_ba(true);
   /* awdld sets its address right after connecting (1 s after the station
-   * associated). Keep IN_PROMISC off while a same-channel station shares
-   * PHY 0; on cross-channel (separate PHY 1/binding 1) keep IN_PROMISC on
-   * unless an AWDL RX BA session needs it off. */
-  _promisc = !((_sta_active || _sta_mac_added) && _sta_shared_binding) && !_ba_station;
+   * associated). Keep IN_PROMISC off while a station lives on this channel:
+   * turning it back on here used to silently undo sta_join()'s promisc off
+   * and made the AP drop the station to 6 Mb/s legacy. */
+  _promisc = !(_sta_active || _sta_mac_added);
   std::memcpy(_mon_mac.data(), mac, 6);
   return send_mac_ctxt(IWM_FW_CTXT_ACTION_MODIFY, mac);
 }
@@ -3338,7 +3316,6 @@ bool IwmDevice::recover(std::string &error) {
   _sta_leave_pending = false;
   _sta_mac_added = false;
   _sta_binding_added = false;
-  _sta_shared_binding = false;
   _sta_time_event_active = false;
   _sta_ptk_valid = _sta_gtk_valid = false;
   _sta_ba_tids = 0;

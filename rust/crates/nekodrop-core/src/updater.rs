@@ -650,8 +650,16 @@ fn installed_floor(version: &str) -> NumericVersion {
 
 /// Checks GitHub for updates against [`crate::APP_VERSION`].
 pub async fn check_updates(include_preview: bool, cache_path: &Path) -> CheckResult {
-    let current = installed_floor(crate::APP_VERSION);
-    check_updates_with(current, include_preview, cache_path, &UpdateEndpoints::default()).await
+    // Local-only build: the update chain is disabled at its entry point.
+    // No network request is made; the app never updates itself.
+    let _ = (include_preview, cache_path);
+    CheckResult {
+        status: CheckStatus::UpToDate,
+        release: None,
+        newer_tag: None,
+        page_url: None,
+        detail: Some("updates disabled in local build".into()),
+    }
 }
 
 /// Checks for updates using custom `current` version and [`UpdateEndpoints`].
@@ -924,6 +932,10 @@ pub async fn download_verified_installer(
     dest_dir: &Path,
     progress: Option<&(dyn Fn(DownloadProgress) + Send + Sync)>,
 ) -> Result<PathBuf, String> {
+    // Local-only build: never download an installer.
+    let _ = (release, source, dest_dir, progress);
+    return Err("updates disabled in local build".into());
+    #[allow(unreachable_code)]
     fs::create_dir_all(dest_dir).map_err(|e| format!("create update dir: {e}"))?;
     let path = dest_dir.join(format!("nekodrop-{}-setup.exe", release.version));
     let http = build_http_client(Duration::from_secs(600), "nekodrop-updater")?;

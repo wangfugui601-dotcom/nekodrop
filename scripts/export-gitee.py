@@ -796,13 +796,6 @@ def strip_docs(root: Path) -> None:
     for readme in [root / "README.md", *sorted((root / "docs/readme").glob("README.*.md"))]:
         if readme.exists():
             t = sanitize_contributor_handle(read_text(readme))
-            # The v3.7.4 bullet also covers Windows network profiles and Radmin
-            # VPN (#753). Remove only the #757 helper sentence in each locale.
-            t = sub_optional(t, r" The Clash helper restarts by itself \(#757,[^)\r\n]*\)\.", "")
-            t = sub_optional(t, r"；Clash 联动进程退出后自动恢复（#757，[^）\r\n]*）", "")
-            t = sub_optional(
-                t, r" Помощник для Clash перезапускается сам \(\[#757\][^\r\n]*?\)\)\.", ""
-            )
             write_text(readme, t)
 
     # docs/SUPPORT.md & docs/SUPPORT.zh-CN.md

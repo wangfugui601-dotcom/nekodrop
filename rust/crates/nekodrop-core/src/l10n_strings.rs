@@ -2,7 +2,6 @@
 //! Canonical (key, zh, en) localization table matching `L10n.cs`.
 
 pub static STRINGS: &[(&str, &str, &str)] = &[
-    ("link.groupName", "设备组名称", "Device group name"),
     ("link.manage", "关联设备", "Linked devices"),
     ("link.rediscover", "重新发现 AirDrop 后，请确认关联。", "Confirm the link when AirDrop reappears."),
     ("link.confirm", "待确认", "Confirm again"),
@@ -28,7 +27,7 @@ pub static STRINGS: &[(&str, &str, &str)] = &[
     ("link.skipped", "请手动选择 {0} 的发送入口", "Choose a route for {0} manually"),
     ("link.partial", "已下发给 {0}，请勿重复发送。后续发送中断，原因是 {1}", "Already queued for {0}. Do not resend. Batch stopped because {1}"),
     ("link.changed", "设备已变化，请重新选择", "The device changed. Select it again."),
-    ("verb", "用 nekodrop 发送", "Send with nekodrop"),
+    ("verb", "用老大隔空投送发送", "Send with Laoda AirDrop"),
     ("ask.title", "{0} 想通过 AirDrop 发送", "{0} wants to AirDrop"),
     ("accept", "接受", "Accept"),
     ("accept.always", "总是接受", "Always accept"),
@@ -366,7 +365,7 @@ pub static STRINGS: &[(&str, &str, &str)] = &[
     ("mcp.enable", "启用 MCP 服务", "Enable MCP"),
     ("mcp.enable.hint", "允许本机 AI 客户端读取运行状态。", "Let local AI clients read status."),
     ("mcp.write", "允许写入", "Allow changes"),
-    ("mcp.write.hint", "授权期间可读取个人数据、发送文件和修改设置，不再逐次确认。", "Read personal data and make changes without prompts."),
+    ("mcp.write.hint", "允许 AI 在选定的时段内修改设置。", "Allow changes for the selected duration."),
     ("mcp.setup", "连接客户端", "Connect a client"),
     ("mcp.prompt", "配置提示词", "Setup prompt"),
     ("mcp.prompt.hint", "复制后发给 AI，让它帮你完成配置。", "Paste this into your AI client to set up the connection."),
@@ -620,7 +619,7 @@ pub static STRINGS: &[(&str, &str, &str)] = &[
     ("report.missing", "找不到诊断脚本 report.ps1，请重新安装 nekodrop。", "report.ps1 is missing; reinstall nekodrop."),
     ("pick.files", "选择要发送的文件", "Choose files to send"),
     ("pick.folder", "选择接收文件的保存位置", "Choose where received files are saved"),
-    ("send.title", "用 NekoDrop 发送", "Send with NekoDrop"),
+    ("send.title", "用老大隔空投送发送", "Send with Laoda AirDrop"),
     ("send.choose", "选择要发送到的设备", "Choose who to send to"),
     ("send.none", "正在查找附近的设备…\n请确认手机已解锁，并打开了隔空投送或对应的互传功能（如小米互传、Quick Share、LocalSend）。", "Looking for nearby devices…\nMake sure the phone is unlocked and AirDrop or its sharing feature (such as Xiaomi Share, Quick Share or LocalSend) is on."),
     ("send.close", "关闭", "Close"),

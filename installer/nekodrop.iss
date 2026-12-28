@@ -3,14 +3,15 @@
 ; needed), the user-mode radios, awdld + Wintun, the native Rust AirDrop engine
 ; (nekodrop-airdrop.exe), native Rust protocol workers, the register-proxy
 ; driver, TAP-Windows, firewall rules and the service.
-#define AppVersion "3.8.2"
+#define AppVersion "3.7.4"
 
 [Setup]
-AppId={{6C1F2E7A-4B8E-4E57-9C61-5E2B1D0A9F31}
-AppName=nekodrop
+; Local-only build: distinct AppId/dir so the official install stays as rollback.
+AppId={{8F3A2C41-6D9E-4B7A-9C2F-1E5D7A0B3C64}
+AppName=老大隔空投送
 AppVersion={#AppVersion}
-AppPublisher=nekodrop project
-DefaultDirName={autopf}\nekodrop
+AppPublisher=奶蛙小弟（本地专属版）
+DefaultDirName={autopf}\LaodaAirDrop
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
@@ -19,7 +20,7 @@ MinVersion=10.0.19041
 #ifdef WpfRollback
 OutputBaseFilename=rollback-wpf-{#AppVersion}-setup
 #else
-OutputBaseFilename=nekodrop-{#AppVersion}-setup
+OutputBaseFilename=laoda-airdrop-{#AppVersion}-setup
 #endif
 OutputDir=..\build
 SolidCompression=yes
@@ -53,8 +54,8 @@ zh.Installing=正在安装驱动、TAP 网卡、防火墙规则和 nekodrop 服�
 en.Installing=Installing the driver, TAP adapter, firewall rules and the nekodrop service (about a minute)…
 zh.Failed=nekodrop 的系统组件没有装好：%n%n%1%n%n完整日志：%2
 en.Failed=nekodrop's system parts did not install:%n%n%1%n%nFull log: %2
-zh.StartNow=启动 nekodrop
-en.StartNow=Start nekodrop
+zh.StartNow=启动 老大隔空投送
+en.StartNow=Start Laoda AirDrop
 zh.Desktop=创建桌面快捷方式
 en.Desktop=Create a desktop shortcut
 zh.ClashEgress=TUN 模式下自动选择 Clash 出站网卡（需要时启用）
@@ -98,28 +99,22 @@ uk.ClashEgress=Стежити за Wi-Fi nekodrop у клієнтах Clash (д�
 uk.ServiceDisabled=nekodrop оновлено. AirDrop призупинено, бо його службу Windows вимкнено.%n%nЩоб знову користуватися ним, установіть для служби nekodrop AirDrop тип запуску «Автоматично» і запустіть її в «Службах» Windows.
 
 [Tasks]
-#ifndef WpfRollback
-Name: "mcp"; Description: "{cm:Mcp}"
-#endif
 Name: "desktop"; Description: "{cm:Desktop}"
 
 [Files]
 #ifdef WpfRollback
 Source: "..\build\stage-wpf\*"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
 #else
-Source: "..\build\stage\nekodrop-mcp.exe"; DestDir: "{tmp}\nekodrop-stage"; Tasks: mcp; Flags: ignoreversion deleteafterinstall
-Source: "..\build\stage\*"; Excludes: "nekodrop-mcp.exe"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
+Source: "..\build\stage\*"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
 #endif
 
 [Icons]
 ; The AppUserModelID lets Windows show nekodrop's notifications under its own name.
 ; All Start menu entries live in one nekodrop folder (#326).
-Name: "{autoprograms}\nekodrop\nekodrop"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"
-Name: "{autodesktop}\nekodrop"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"; Tasks: desktop
+Name: "{autoprograms}\老大隔空投送\老大隔空投送"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"
+Name: "{autodesktop}\老大隔空投送"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"; Tasks: desktop
 ; One-click rollback: gives the Wi-Fi card back to Intel's driver (restore.ps1).
-Name: "{autoprograms}\nekodrop\nekodrop - restore Windows Wi-Fi"; Filename: "{app}\restore.cmd"; IconFilename: "{sys}\netshell.dll"; IconIndex: 0
-; Diagnostic report for bug reports: logs and system details, redacted (report.ps1).
-Name: "{autoprograms}\nekodrop\nekodrop - diagnostic report"; Filename: "{app}\report.cmd"; IconFilename: "{sys}\imageres.dll"; IconIndex: 76
+Name: "{autoprograms}\老大隔空投送\恢复 Windows Wi-Fi 驱动"; Filename: "{app}\restore.cmd"; IconFilename: "{sys}\netshell.dll"; IconIndex: 0
 
 [InstallDelete]
 ; Versions before 2.7.7 put the shortcuts straight into Programs.
@@ -223,7 +218,7 @@ begin
   try
     if not Exec(PowerShell,
         '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{tmp}\nekodrop-stage\install.ps1') +
-        '" -Target "' + ExpandConstant('{app}') + '" -Modules auto',
+        '" -Target "' + ExpandConstant('{app}') + '" -Modules clash,themes,dragfloat,finder,radar,list,grid',
         '', SW_HIDE, ewWaitUntilTerminated, Code) then
       Code := -1;
   finally

@@ -246,7 +246,7 @@ impl Ui {
     }
     pub(super) fn switch(&self, index: usize, y: f32, cx: &mut Context<Self>) -> Stateful<Div> {
         let on = self.options.get(index).copied().unwrap_or(false);
-        accessibility::toggle(click(
+        click(
             pages::toggle(482., y, on, self.still),
             800 + index,
             cx,
@@ -260,10 +260,7 @@ impl Ui {
                     *v = !*v
                 }
             },
-        ), L::t(["set.discoverable","ls.on","qs.on","hw.on","mx.on","mta.on",
-            "set.showSpeed","set.checkUpdates","set.previewUpdates","set.deleteInstaller",
-            "aid.on","set.preserveTimestamps","set.autoCopyText","set.dragFloat",
-            "store.item.appleidplus","mtav1.on","aid.plusNoFallback","aid.plusContactAuth"][index]), on)
+        )
     }
 
     // Plus selects the helper and its options for the next sign-in or refresh.
@@ -585,7 +582,7 @@ impl Ui {
 
         list = list.child(panel(16., y, 520., h, 8., CARD));
         list = list.child(strong(txt(X, y + 22., 340., L::t("relay.title"), 13., INK)));
-        list = list.child(accessibility::toggle(click(
+        list = list.child(click(
             pages::toggle(482., y + 12., on,self.still),
             ID + 5,
             cx,
@@ -595,7 +592,7 @@ impl Ui {
                     d.status.clear();
                 })
             },
-        ), L::t("relay.title"), on));
+        ));
         list=list.child(forms::note(32.,y+36.,432.,detail,hint));
         if !on {return (list,h)}
 
@@ -784,7 +781,7 @@ impl Ui {
                         d.status.clear();
                     })
                 },
-            ).aria_label(format!("{} · {} → {}", L::t("set.remove"), r.from.name, r.to.name)));
+            ));
             ry += rh + 6.;
         }
 
@@ -800,22 +797,18 @@ impl Ui {
         let open_from = draft.open == Some(0);
         let open_to = draft.open == Some(1);
         list = list.child(panel(X, py, 205., 30., 6., if open_from { TINT } else { PANEL }));
-        list = list.child(txt(X + 10., py + 15., 168., ft.clone(), 12., fc));
+        list = list.child(txt(X + 10., py + 15., 168., ft, 12., fc));
         list = list.child(icon(X + 188., py + 15., "\u{e70d}", 9., SUB));
         list = list.child(click(at(X, py, 205., 30.), ID + 100, cx, move |s, _, _| {
             with_relay(s, |d| d.open = if d.open == Some(0) { None } else { Some(0) });
-        }).aria_label(if draft.from.is_some() {
-            format!("{} · {}", L::t("relay.from"), ft)
-        } else { ft }).aria_expanded(open_from));
+        }));
         list = list.child(center(251., py + 15., 24., "→", 12., SUB));
         list = list.child(panel(266., py, 205., 30., 6., if open_to { TINT } else { PANEL }));
-        list = list.child(txt(276., py + 15., 168., tt.clone(), 12., tc));
+        list = list.child(txt(276., py + 15., 168., tt, 12., tc));
         list = list.child(icon(455., py + 15., "\u{e70d}", 9., SUB));
         list = list.child(click(at(266., py, 205., 30.), ID + 101, cx, move |s, _, _| {
             with_relay(s, |d| d.open = if d.open == Some(1) { None } else { Some(1) });
-        }).aria_label(if draft.to.is_some() {
-            format!("{} · {}", L::t("relay.to"), tt)
-        } else { tt }).aria_expanded(open_to));
+        }));
 
         // 添加 / 双向 / 扫描
         list = list.child(click(
@@ -891,14 +884,14 @@ impl Ui {
         // 保留本地
         list = list.child(at(X, sep, W, 1.).bg(rgb(EDGE)));
         let keep = draft.keep;
-        list = list.child(accessibility::toggle(click(
+        list = list.child(click(
             pages::toggle(482., ky, keep,self.still),
             ID + 6,
             cx,
             move |s, _, _| {
                 with_relay(s, |d| d.keep = !d.keep);
             },
-        ), L::t("mta.keepLocal"), keep));
+        ));
         list=list.child(txt(56.,ky+10.,408.,L::t("mta.keepLocal"),13.,INK))
             .child(forms::note(56.,ky+24.,408.,keep_h,keep_hint));
         // 设备下拉：列出全部端点，放不下时限制在卡片内滚动（同 WPF ComboBox）。
@@ -924,7 +917,7 @@ impl Ui {
                 .occlude()
                 .id(("relay-picker", which as usize))
                 .overflow_y_scroll()
-                .on_scroll(cx.listener(|_, _, _, cx| cx.stop_propagation()));
+                .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.stop_propagation()));
             let mut body = div()
                 .relative()
                 .w_full()

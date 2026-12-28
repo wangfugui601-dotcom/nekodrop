@@ -21,7 +21,9 @@ $wpf = $ClientBackend -eq 'wpf'
 if ($CiRust -and ($wpf -or $env:GITHUB_ACTIONS -ne 'true' -or !$env:GITHUB_RUN_ID)) {
   throw '-CiRust requires a GitHub Actions native build'
 }
-if ($CiRust -and ($Offline -or $BundleFirmware)) { throw '-CiRust does not carry the radio firmware' }
+# Local-only build: firmware is always pre-bundled so installation needs no network.
+$BundleFirmware = $true
+if ($CiRust -and $Offline) { throw '-CiRust does not carry the radio firmware' }
 $stageName = if ($wpf) { 'stage-wpf' } else { 'stage' }
 $stage = Join-Path "$repo\build" $stageName
 if ($wpf -and -not (Test-Path -LiteralPath "$repo\app\client\NekoDrop.csproj" -PathType Leaf)) {
@@ -104,21 +106,8 @@ if ($Offline -or $wpf -or $BundleFirmware) {
 New-Item -ItemType Directory -Force "$stage\awdl" | Out-Null
 Copy-Item "$repo\third_party\winawdl\build\awdl\awdld.exe", "$repo\third_party\winawdl\deps\wintun\wintun.dll" "$stage\awdl\"
 
-'apple id sign-in (Contacts Only)'
-$wd = "$repo\third_party\WirDrop"
-if ($CiRust) {
-  if (!(Test-Path -LiteralPath "$wd\Cargo.toml")) { throw 'Missing pinned WirDrop checkout' }
-  foreach ($variant in 'appleid','appleid-plus') {
-    $dest = New-Item -ItemType Directory -Force "$stage\$variant"
-    $files = @("$variant.exe", 'appleid-anisette.exe', 'LICENSE')
-    if ($variant -eq 'appleid-plus') { $files += 'apple_root_ca.der' }
-    foreach ($file in $files) {
-      Copy-Item -LiteralPath "$repo\build\ci-apple\$variant\$file" -Destination $dest.FullName
-    }
-  }
-} elseif ((Get-Command cargo -ErrorAction SilentlyContinue) -and (Test-Path "$wd\Cargo.toml")) {
-  & "$PSScriptRoot\build-appleid.ps1" -Stage $stage
-} else { '  (no Rust or no third_party\WirDrop: Apple ID sign-in left out)' }
+# Local-only build: no Apple ID sign-in helpers (Contacts Only removed).
+$wd = "$repo\third_party\WirDrop-not-in-local-build"
 
 'driver'
 & "$repo\driver\regproxy\build.ps1" | Out-Null
@@ -216,7 +205,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Rust nekodrop-cli self-test failed' }
 if ($LASTEXITCODE -ne 0) { throw 'Rust nekodrop-cli manifest verification failed' }
 } else {
   $release = if ($CiRust) { "$repo\build\ci-client" } else { "$repo\rust\target\release" }
-  foreach ($binary in 'nekodrop-engine.exe','nekodrop-mcp.exe','nekodrop-plugin-host.exe','nekodrop-huaweishare.exe') {
+  foreach ($binary in 'nekodrop-engine.exe') {
     Copy-Item -LiteralPath "$release\$binary" -Destination $stage -Force
   }
   Copy-Item "$release\nekodrop-gpui.exe" "$stage\nekodrop.exe" -Force
@@ -257,7 +246,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Rust nekodrop-cli manifest verification failed
     }
   }
   Copy-Item "$release\nekodrop-flclash-shim.exe" "$stage\nekodrop-flclash-link.exe" -Force
-  foreach ($binary in 'nekodrop-engine.exe','nekodrop-huaweishare.exe') {
+  foreach ($binary in 'nekodrop-engine.exe') {
     & "$stage\$binary" --selftest
     if ($LASTEXITCODE) { throw "$binary self-test failed" }
   }

@@ -44,19 +44,19 @@ static HRESULT menu_title(LPWSTR *name)
     DWORD size = sizeof v;
     if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\nekodrop", L"Language", RRF_RT_REG_SZ, nullptr, v, &size) == ERROR_SUCCESS)
     {
-        if (lstrcmpW(v, L"zh") == 0) return SHStrDupW(L"用 nekodrop 发送", name);
-        if (lstrcmpW(v, L"en") == 0) return SHStrDupW(L"Send with nekodrop", name);
+        if (lstrcmpW(v, L"zh") == 0) return SHStrDupW(L"用老大隔空投送发送", name);
+        if (lstrcmpW(v, L"en") == 0) return SHStrDupW(L"Send with Laoda AirDrop", name);
     }
     LANGID lang = GetUserDefaultUILanguage();
     switch (PRIMARYLANGID(lang))
     {
         case LANG_CHINESE: return SHStrDupW(SUBLANGID(lang) == SUBLANG_CHINESE_SIMPLIFIED ||
-            SUBLANGID(lang) == SUBLANG_CHINESE_SINGAPORE ? L"用 nekodrop 发送" : L"使用 nekodrop 傳送", name);
+            SUBLANGID(lang) == SUBLANG_CHINESE_SINGAPORE ? L"用老大隔空投送发送" : L"使用老大隔空投送傳送", name);
         case LANG_FRENCH: return SHStrDupW(L"Envoyer avec nekodrop", name);
         case LANG_SPANISH: return SHStrDupW(L"Enviar con nekodrop", name);
         case LANG_KOREAN: return SHStrDupW(L"nekodrop으로 보내기", name);
         case LANG_JAPANESE: return SHStrDupW(L"nekodropで送信", name);
-        default: return SHStrDupW(L"Send with nekodrop", name);
+        default: return SHStrDupW(L"Send with Laoda AirDrop", name);
     }
 }
 

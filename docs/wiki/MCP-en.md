@@ -1,6 +1,6 @@
 # AI assistant · MCP
 
-[v3.8.0 Preview](https://github.com/zheznanohana/nekodrop/releases/tag/v3.8.0)
+[v3.5.0 Stable](https://github.com/zheznanohana/nekodrop/releases/tag/v3.5.0)
 
 [简体中文](MCP) · English
 
@@ -13,22 +13,6 @@ New installations include **AI assistant (MCP)** by default. Open the lightning 
 command = 'C:\Program Files\nekodrop\nekodrop-mcp.exe'
 args = ["--stdio"]
 ```
-
-## Keyboard, screen readers and assisted controls
-
-Keyboard navigation works without MCP. Use Tab or Shift+Tab, arrows on the navigation rail, Enter or Space to activate, and Escape to leave a menu or return home. Incoming requests focus Decline first.
-
-Ask your assistant to list nearby phones and protocols, send the clipboard to a specific phone or locate a recent download. Start with `overview`.
-
-- `devices_list` lists peers, groups, progress and offers. Select one device with `send_files`, `send_text`, `send_link` or `send_clipboard`. Respond once with `receive_answer`. Use `transfer_cancel` or `transfer_retry` for outgoing transfers.
-- Use `group_create` to associate protocol endpoints. Select an individual endpoint to send. `stage_files` adds files to Home. Use `wifi_list` and `wifi_saved` to inspect and connect saved networks.
-- With the race plugin installed, use `race_status`, `race_protocol` and `race_action` to prepare a run. `race_result` submits a score by run ID. Profile sharing is a separate choice in the plugin.
-- Use `history_query` for anonymous diagnostics. For names and paths use `history_list`, then `history_item` to locate, copy or remove a record. Removing a record keeps the files.
-- `preferences_get` lists supported settings and defaults. Change one with `preference_set` or `preference_reset`. Read `adapter_options` before tuning; radio changes also require tuning permission.
-- `store_list` and `plugins_list` show the catalog and installed plugins. Read the mounted page revision with `plugin_page` before using `plugin_control`. Refresh it after a page change.
-- `account_login` starts local sign-in. Enter passwords and codes only in the local UI. Check releases with `update_status`.
-
-From 3.8.2, MCP uses the switches without prompting on every call. In read-only mode, `overview` reports the device count. During an active **Allow changes** grant, local AI clients can read device names, clipboard text and history paths, transfer files and change settings. Revoking the grant or letting it expire restores read-only access. A `requested` result is not a receipt: check device progress and history after sending.
 
 ## Access
 

@@ -6,56 +6,6 @@
 
 ---
 
-## v3.8.2 (Preview / 预览版)
-
-### 中文
-
-- 修复已打开「允许写入」后，MCP 每次查询设备、收发文件或修改设置仍弹出确认框的问题。授权有效期内直接执行，关闭或到期后自动恢复只读。网卡和缓冲区调优仍由「允许性能调优」单独控制。
-- 只读模式可查询设备数量；设备名称、剪贴板内容和历史文件路径需打开「允许写入」才能读取。
-- 补齐俄语使用说明（[#819](https://github.com/zheznanohana/nekodrop/pull/819)），修复 Gitee 镜像同步（[#820](https://github.com/zheznanohana/nekodrop/pull/820)）。
-
-### English
-
-- MCP no longer prompts on every device query, transfer or settings change while **Allow changes** is active. Revoking the grant or letting it expire restores read-only access. Radio and buffer tuning still require **Allow performance tuning**.
-- Read-only mode reports the device count. Device names, clipboard contents and history paths require **Allow changes**.
-- Updated the Russian README ([#819](https://github.com/zheznanohana/nekodrop/pull/819)) and fixed Gitee mirror sync ([#820](https://github.com/zheznanohana/nekodrop/pull/820)).
-
----
-
-## v3.8.1 (Preview / 预览版)
-
-### 中文
-
-- 从托盘打开首页后，点击窗口外部即可收起。设置页、键盘切换焦点和拖放文件时不会误收起（[#817](https://github.com/zheznanohana/nekodrop/pull/817)）。
-- Intel AC 9560（`8086:A370`）新增跨信道同时联网。路由器不再限于 6、44、149 信道。贡献者已在路由器信道 40、AirDrop 信道 44 下完成双向传输；AC 9260 仍为按需模式（[#815](https://github.com/zheznanohana/nekodrop/pull/815)）。
-- 根据同时联网时的 1.28 GB 双向传输和 Wi-Fi 归还实测，将 AC 9560 A370 的兼容性评级更新为 Platinum（[#809](https://github.com/zheznanohana/nekodrop/pull/809)）。
-
-### English
-
-- Click outside the home panel opened from the tray to dismiss it. Settings, keyboard focus changes and file drags do not trigger dismissal ([#817](https://github.com/zheznanohana/nekodrop/pull/817)).
-- Intel AC 9560 (`8086:A370`) can now stay on Wi-Fi while AirDrop uses another channel. The router is no longer restricted to channels 6, 44 or 149. A contributor verified both directions with Wi-Fi on 40 and AirDrop on 44. AC 9260 remains on demand ([#815](https://github.com/zheznanohana/nekodrop/pull/815)).
-- Updated the AC 9560 A370 rating to Platinum based on a 1.28 GB transfer in both directions with concurrent Wi-Fi and a successful hand-back to Windows ([#809](https://github.com/zheznanohana/nekodrop/pull/809)).
-
----
-
-## v3.8.0 (Preview / 预览版)
-
-### 中文
-
-- Windows 桌面端升级到 GPUI 0.3.0，通过 AccessKit 接入 Windows UI 自动化。侧栏、附近设备、接收请求、传输进度、历史记录和设置提供读屏信息，可用 Tab、Shift+Tab、方向键和 Enter / 空格操作。
-- 收到文件请求时，焦点先落到「拒绝」，可听到发送者和文件信息。历史操作包含对应设备和文件名。
-- AI 助手新增设备与传输、剪贴板、历史、设置、网卡、插件、账户和更新操作。涉及个人数据或操作设备时，在本机确认本次请求。账户登录继续在桌面端完成。
-- 插件页面支持 `ariaLabel`，可为按钮、开关和输入框指定读屏名称。
-
-### English
-
-- The Windows client now uses GPUI 0.3.0 and AccessKit for UI Automation. Navigate the sidebar, peers, transfers, history and settings using Tab, Shift+Tab, arrows and Enter or Space.
-- Incoming requests focus Decline first and announce sender and content. History controls include the device and item name.
-- New MCP tools cover transfers, clipboard, history, preferences, adapters, plugins, accounts and updates. Personal data and interactive actions use a local confirmation. Sign-in stays in the desktop app.
-- Plugin pages can specify spoken names with `ariaLabel`.
-
----
-
 ## v3.7.4 (Stable / 稳定版)
 
 ### 中文

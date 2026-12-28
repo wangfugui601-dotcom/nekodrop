@@ -33,7 +33,6 @@ struct RailDrag { owner: String, label: String }
 
 impl Render for RailDrag {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        crate::LABEL_INDEX.with(|n| n.set(0));
         div().bg(rgb(CARD)).text_color(rgb(INK)).rounded_md().shadow_md()
             .px_3().py_1().text_sm().child(self.label.clone())
     }
@@ -68,7 +67,11 @@ fn rail_indices(apps: &apps::Registry, show_mcp: bool, saved: &mut Vec<String>) 
             saved.insert(at, k);
         }
     }
-    ids.retain(|i|show_mcp || *i!=9);
+    // Local-only build: keep General, Network, Hardware and Wi-Fi.
+    // Apple ID, other-protocol, Plugins, Store, Updates and MCP pages and
+    // third-party plugin pages never enter the rail.
+    let _ = show_mcp;
+    ids.retain(|i| matches!(i, 1 | 2 | 7) || *i == WIFI + 1);
     ids.sort_by_key(|i|rail_key(*i,apps).and_then(|k| saved.iter().position(|s|s==&k)));
     ids.insert(0,0);
     ids
@@ -133,9 +136,9 @@ fn builtin_plugin_and_store_are_reorderable() {
     let apps = apps::Registry::default();
     let mut saved = Vec::new();
     let initial = rail_indices(&apps,true,&mut saved);
-    assert_eq!(&initial[..7], &[0,1,2,3,4,5,6]);
+    assert_eq!(initial, vec![0,1,2,7,WIFI+1]);
     assert!(move_owner(&mut saved, "builtin:set.tab.plugins", "builtin:set.tab.store"));
-    assert_eq!(&rail_indices(&apps,false,&mut saved)[..7], &[0,1,2,3,4,6,5]);
+    assert_eq!(rail_indices(&apps,false,&mut saved), vec![0,1,2,7,WIFI+1]);
     assert!(rail_key(0,&apps).is_none());
 }
 
@@ -515,6 +518,10 @@ impl Ui {
         }
     }
     pub(super) fn navigate(&mut self, to: Option<usize>, w: &mut Window, cx: &mut Context<Self>) {
+        // Local-only build: removed pages (Apple ID/other protocols/plugins/
+        // store/updates/MCP/plugin pages) land on General instead, even when
+        // an old tray menu or shortcut asks for them by index.
+        let to = to.map(|i| if matches!(i, 0 | 1 | 6 | WIFI | HISTORY) { i } else { 0 });
         if self.nav.tab == to {
             return;
         }
@@ -527,7 +534,7 @@ impl Ui {
         self.quick_popup = None;
         self.plugin_peer = None;
         self.thumb_drag = None;
-        w.blur(cx);
+        w.blur();
         if matches!(old, Some(WIFI | HISTORY)) {
             self.nav.wireless = None;
         }
@@ -610,7 +617,7 @@ impl Ui {
                     ));
                 }
                 cx.refresh_windows();
-            }).aria_label(format!("{} · {}",L::t("nav.appearance"),L::t(key))),
+            }),
         )
     }
     pub(super) fn workspace(
@@ -645,7 +652,7 @@ impl Ui {
             if !skin::layout().rail.is_horizontal() {
                 s.nav.resize(w, s.nav.tab.is_some(), s.demo, s.still, cx);
             }
-        }).aria_label(L::t("set.title")).aria_expanded(!self.nav.hidden));
+        }));
         let mut visible = motion::glide_to(
             w,
             cx,
@@ -815,28 +822,14 @@ impl Ui {
                     };
                     hint = Some(
                         panel(hx, hy, size, 28., 7., CARD)
-                            .child(txt(9., 14., size - 18., label.clone(), 12., INK))
+                            .child(txt(9., 14., size - 18., label, 12., INK))
                             .opacity(((t - 0.85) / 0.15).min(1.)),
                     );
                 }
                 let suppress_click = self.nav.rail_hold.as_ref().is_some_and(|h|
                     h.phase != HoldPhase::Waiting && rail_key(i, &self.state.apps).as_ref() == Some(&h.owner));
                 let button = row
-                    .id(("navigation", i))
-                    .role(Role::Tab).aria_label(label).aria_selected(sel)
-                    .accessibility_id(format!("navigation-{i}"))
-                    .on_key_down(cx.listener(|_, e: &KeyDownEvent, w, cx| {
-                        let mods = &e.keystroke.modifiers;
-                        if mods.alt || mods.control || mods.platform || mods.shift { return; }
-                        match e.keystroke.key.as_str() {
-                            "up" | "left" => w.focus_prev(cx),
-                            "down" | "right" => w.focus_next(cx),
-                            _ => return,
-                        }
-                        cx.stop_propagation();
-                    }))
-                    .focusable().tab_stop(true)
-                    .focus_visible(|s| s.border_2().border_color(rgb(TEAL)))
+                    .id(("control", 124000 + i))
                     .cursor_pointer()
                     .on_click(cx.listener(move |s, _, w, cx| {
                         if suppress_click { return; }
@@ -1027,28 +1020,14 @@ impl Ui {
                     let hy = rail_y + (pos(i) - 40.) + (h - 28.) / 2.;
                     hint = Some(
                         panel(hx, hy, size, 28., 7., CARD)
-                            .child(txt(9., 14., size - 18., label.clone(), 12., INK))
+                            .child(txt(9., 14., size - 18., label, 12., INK))
                             .opacity(((t - 0.85) / 0.15).min(1.)),
                     );
                 }
                 let suppress_click = self.nav.rail_hold.as_ref().is_some_and(|h|
                     h.phase != HoldPhase::Waiting && rail_key(i, &self.state.apps).as_ref() == Some(&h.owner));
                 let button = row
-                    .id(("navigation", i))
-                    .role(Role::Tab).aria_label(label).aria_selected(sel)
-                    .accessibility_id(format!("navigation-{i}"))
-                    .on_key_down(cx.listener(|_, e: &KeyDownEvent, w, cx| {
-                        let mods = &e.keystroke.modifiers;
-                        if mods.alt || mods.control || mods.platform || mods.shift { return; }
-                        match e.keystroke.key.as_str() {
-                            "up" | "left" => w.focus_prev(cx),
-                            "down" | "right" => w.focus_next(cx),
-                            _ => return,
-                        }
-                        cx.stop_propagation();
-                    }))
-                    .focusable().tab_stop(true)
-                    .focus_visible(|s| s.border_2().border_color(rgb(TEAL)))
+                    .id(("control", 124000 + i))
                     .cursor_pointer()
                     .on_click(cx.listener(move |s, _, w, cx| {
                         if suppress_click { return; }

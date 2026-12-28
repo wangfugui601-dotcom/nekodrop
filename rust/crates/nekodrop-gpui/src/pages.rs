@@ -256,7 +256,7 @@ impl ThumbDrag {
 impl Ui {
     pub(super) fn scrollbar(&self, x: f32, width: f32, top: f32, height: f32, thumb: f32,
                  cx: &mut Context<Self>) -> Div {
-        let max = f32::from(self.scroll.max_offset().y);
+        let max = f32::from(self.scroll.max_offset().height);
         if max <= 0. || height <= thumb { return div().absolute(); }
         let travel = height - thumb;
         let offset = (-f32::from(self.scroll.offset().y) / max).clamp(0., 1.) * travel;
@@ -266,7 +266,7 @@ impl Ui {
             .occlude()
             .cursor_pointer()
             .child(at(7., offset + 2., width - 1., thumb - 4.).shape(Part::Progress, parts::ROUND).bg(rgb(color)))
-            .on_scroll(cx.listener(Self::wheel))
+            .on_scroll_wheel(cx.listener(Self::wheel))
             .on_mouse_down(MouseButton::Left, cx.listener(move |ui, e: &MouseDownEvent, _, cx| {
                 let y = f32::from(e.position.y);
                 let within = y - top - offset;
@@ -293,7 +293,7 @@ impl Ui {
         root.child(div().absolute().inset_0().occlude()
             .on_mouse_move(cx.listener(move |ui, e: &MouseMoveEvent, _, cx| {
                 if e.dragging() {
-                    let max = f32::from(ui.scroll.max_offset().y);
+                    let max = f32::from(ui.scroll.max_offset().height);
                     ui.scroll.set_offset(point(px(0.), px(-drag.offset(f32::from(e.position.y), max))));
                 } else {
                     ui.thumb_drag = None;
@@ -395,7 +395,7 @@ impl Ui {
                             s.dispatch(live::Action::Delete(Some(id.clone())))
                         }
                     },
-                ).aria_label(format!("{} · {} · {}", L::t("set.remove"), r.name, r.peer)))
+                ))
         } else {
             row = row.child(
                 at(34., 0., (strip_x-40.).max(0.), h-2.)
@@ -441,7 +441,7 @@ impl Ui {
                             s.state.error = result.error;
                         }
                     },
-                ).aria_label(format!("{} · {} · {}", L::t(if r.link { "hist.copyLink" } else { "hist.copy" }), r.name, r.peer)))
+                ))
                 .child(click(
                     button(
                         x,
@@ -477,7 +477,7 @@ impl Ui {
                             s.missing_history_item();
                         }
                     },
-                ).aria_label(format!("{} · {} · {}", open_label.clone(), r.name, r.peer)));
+                ));
         }
         if full && can_resend {
             let id = r.id.clone();
@@ -592,7 +592,7 @@ impl Ui {
                 cx,
             ))
         }
-        let overflow = f32::from(self.scroll.max_offset().y);
+        let overflow = f32::from(self.scroll.max_offset().height);
         let thumb = (view * view / (view + overflow)).max(HISTORY_THUMB_MIN);
         d.child(
             at(0., list_top, forms::WIDTH, view)
@@ -604,7 +604,7 @@ impl Ui {
                     // windows.css .nd-history-empty margin-top:48px.
                     s.child(center(forms::WIDTH / 2., 58., 480., L::t("hist.empty"), 12., SUB))
                 })
-                .child(list.on_scroll(cx.listener(Self::wheel))),
+                .child(list.on_scroll_wheel(cx.listener(Self::wheel))),
         )
         .child(self.scrollbar(HISTORY_SCROLLBAR_X, HISTORY_SCROLLBAR_W,
             list_top, view, thumb, cx))
@@ -655,7 +655,6 @@ impl Ui {
         if i==6 {self.fetch_cards()}
         if self.tab==8 || i==8 {self.prefs.message.clear();}
         self.tab=i;
-        if i==5 && self.prefs.shop.stale(){self.fetch(cx)}
         self.scroll=ScrollHandle::new();
         self.glide=Default::default();
         self.thumb_drag=None;
@@ -694,14 +693,14 @@ impl Ui {
         let save_x = 536. - save_w;
         let cancel_x = save_x - 8. - cancel_w;
         let footer_msg_w = (cancel_x - 24.).max(120.);
-        let overflow=f32::from(self.scroll.max_offset().y);
+        let overflow=f32::from(self.scroll.max_offset().height);
         let thumb=(viewport*viewport/(viewport+overflow)).max(28.);
         d = d.child(
             at(0., top, forms::WIDTH, viewport)
                 .id("cards")
                 .track_scroll(&self.scroll)
                 .overflow_y_scroll()
-                .child(cards.on_scroll(cx.listener(Self::wheel))),
+                .child(cards.on_scroll_wheel(cx.listener(Self::wheel))),
         )
         .child(self.scrollbar(546., 5., top, viewport, thumb, cx));
         if self.tab == 8 || self.tab >= apps::FIRST {

@@ -485,7 +485,6 @@ fn copy(color: u32, alpha: f32, x: f32, y: f32, blur: f32, spread: f32) -> BoxSh
     let mut c: Hsla = gpui::rgb(color).into();
     c.a = alpha;
     BoxShadow {
-        inset: false,
         color: c,
         offset: point(px(x), px(y)),
         // The shader divides by the blur radius; this is still a hard edge.
@@ -811,7 +810,7 @@ impl Art {
                 for i in 0..(cols * rows).min(8000) {
                     let (x, y) = ((i % cols) as f32 * tw, (i / cols) as f32 * th);
                     let tile = Bounds::new(b.origin + point(px(x), px(y)), size(px(tw), px(th)));
-                    let _ = win.paint_image(tile, tile, Corners::default(), image.clone(), 0, false);
+                    let _ = win.paint_image(tile, Corners::default(), image.clone(), 0, false);
                 }
             }).size_full());
         }

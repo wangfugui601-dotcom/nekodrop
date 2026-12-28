@@ -291,13 +291,13 @@ mod upgrade_parity {
         repo.update(&json!({"PluginSettings":null,"DeviceNameFromPc":null,"DeviceName":"新设备"})).unwrap();
         let after=SettingsRepository(paths.settings.clone()).load().unwrap();
         assert_eq!(after.device_name,"新设备");
-        assert!(after.apple_id_on && after.receive=="contacts");
+        assert!(!after.apple_id_on && after.receive=="everyone");
         assert_eq!(after.device_view,"grid");
         assert_eq!(after.save_folder,"E:\\收件箱");
         assert_eq!(after.plugins_off,[id]);
         assert_eq!(repo.document().unwrap()["LegacyUnknown"]["v"],7);
         assert_eq!(TransferHistory::load(&paths.history)[0].peer,"历史设备");
-        assert_eq!(PluginHost::load(&paths.plugins).engines.len(),1);
+        assert_eq!(PluginHost::load(&paths.plugins).engines.len(),0);
         assert_eq!(load_enabled_modules(&app.join("modules.json")).installed_views(),["grid"]);
         assert_eq!(store.load(id,&cipher)["old"],"原值");
         assert_eq!(store.load(id,&cipher)["existing"],"new");

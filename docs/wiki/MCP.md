@@ -1,6 +1,6 @@
 # AI 助手 · MCP
 
-[v3.8.0 Preview](https://github.com/zheznanohana/nekodrop/releases/tag/v3.8.0)
+[v3.5.0 Stable](https://github.com/zheznanohana/nekodrop/releases/tag/v3.5.0)
 
 简体中文 · [English](MCP-en)
 
@@ -23,22 +23,6 @@ args = ["--stdio"]
 ```
 
 首次启动默认开启只读服务，手动关闭后下次启动仍保持关闭。打开 **允许写入**，可选 30 分钟、1 小时、本次运行或永久。永久授权随下次启动生效，关掉写入或服务可撤销。**允许性能调优**每次单独开启。页面显示本次调用与修改次数。重新运行安装程序并取消勾选 AI 助手可以移除组件。
-
-## 键盘、读屏和语音操作
-
-不开启 MCP 也可以用键盘。按 Tab / Shift+Tab 前后移动，侧栏用方向键移动，Enter 或空格激活。Esc 收起菜单或返回主页。收到请求先听发送者和文件信息，焦点默认落到「拒绝」；移到「接受」再确认。
-
-可以让助手“列出附近的手机，告诉我每台用的协议”“把剪贴板发给刚才那台手机”“查昨天收到的照片并打开所在文件夹”。第一次连接先调用 `overview`。
-
-- `devices_list` 返回设备、分组、进度和接收请求；`send_files`、`send_text`、`send_link`、`send_clipboard` 选择具体设备发送，`receive_answer` 只处理本次请求。用 `transfer_cancel` 取消发送，`transfer_retry` 重新选择设备。
-- `group_create` 将同一台设备的不同协议入口归组；发送仍需指定具体入口。`stage_files` 只在主页添加文件。使用 `wifi_list`、`wifi_saved` 查看和连接已保存网络。
-- 安装竞速插件后，`race_status` 查看可用协议，`race_protocol` 选择协议，`race_action` 生成文件或选择方向。`race_result` 按本轮 ID 提交成绩，配置分享在插件里单独选择。
-- `history_query` 用于匿名排查。需要名称和路径时改用 `history_list`，然后用 `history_item` 定位、复制或移除一条记录。移除记录不会删除文件。
-- `preferences_get` 列出可调项目、当前值和默认值，`preference_set`、`preference_reset` 逐项修改。网卡选项先用 `adapter_options` 查询，修改另需开启性能调优。
-- `store_list` 和 `plugins_list` 查看商店和本机插件。使用 `plugin_page` 读取当前页版本，再用 `plugin_control` 执行该页操作。刷新后重新读取。
-- `account_login` 打开本机登录流程。密码和验证码只在 nekodrop 界面填写。使用 `update_status` 核对更新版本。
-
-从 3.8.2 起，MCP 按开关直接执行，不再逐次弹窗。只读时可用 `overview` 查看设备数量。打开「允许写入」后，本机 AI 客户端可读取设备名称、剪贴板和历史路径，收发文件并修改设置。授权到期或关闭后恢复只读。性能调优仍需单独开启。返回 `requested` 代表已提交操作，发送后请查询设备进度和历史记录确认结果。
 
 ## 排查与修复
 

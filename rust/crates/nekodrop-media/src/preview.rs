@@ -188,6 +188,13 @@ pub async fn fetch_preview_bytes(
 /// Fetches a 16:9 cover thumbnail and video title for YouTube and Bilibili URLs
 /// within `3500 ms`, falling back silently to `existing_thumb` on offline/timeout.
 pub async fn try_fetch_link_preview(url: &str, existing_thumb: Option<&Path>) -> LinkPreview {
+    // Local-only build: receiving a link never triggers a web fetch.
+    let _ = url;
+    return LinkPreview {
+        title: None,
+        thumb_path: existing_thumb.map(Path::to_path_buf),
+    };
+    #[allow(unreachable_code)]
     let fallback = LinkPreview {
         title: None,
         thumb_path: existing_thumb.map(Path::to_path_buf),

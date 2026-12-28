@@ -56,7 +56,7 @@ const BE201_ARL_SUBSYS_IDS: [&str; 4] = [
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ChipKind {
     Iwx,
-    /// Intel 9000-series: nekodrop-radio-iwm.exe (iwmradio/). Concurrency depends on the card.
+    /// Intel 9000-series (Wireless-AC 9560, 8086:A370): nekodrop-radio-iwm.exe (iwmradio/). On-demand only.
     Iwm,
     Rtl8852,
     /// RTL8821CE (10EC:C821, Jaguar2 C8821C, 1T1R) on the devourer 88xx PCIe plane.
@@ -147,9 +147,9 @@ impl AdapterCapabilities {
         min_bar_bytes: 0x2000,
         station_on_24ghz: true,
     };
-    /// Intel 9000-series (Wireless-AC 9560, 8086:A370): AWDL listener plus a shared- or
-    /// separate-PHY station (`--sta-config`, concurrent Wi-Fi), 8 KiB BAR0, no Wi-Fi 6 / HE80.
-    /// STA + AWDL concurrent Wi-Fi is verified on the AC 9560 only.
+    /// Intel 9000-series (Wireless-AC 9560, 8086:A370): AWDL listener plus a same-channel
+    /// shared-PHY station (`--sta-config`, concurrent Wi-Fi), 8 KiB BAR0, no Wi-Fi 6 / HE80.
+    /// Same-channel STA + AWDL concurrent Wi-Fi is verified on the AC 9560 only.
     pub const IWM: Self = Self {
         supports_concurrent_wifi: true,
         supports_fast_send: false,
@@ -627,7 +627,7 @@ pub fn builtin_profiles() -> Vec<AdapterProfile> {
             Some("be200"),
         ),
         // Intel 9000-series CNVi (Wireless-AC 9560, 8086:A370, iwmradio/):
-        // experimental concurrent Wi-Fi and AWDL, 8 KiB BAR0.
+        // experimental, AWDL monitor and inject only (on-demand), 8 KiB BAR0.
         pcie(
             "8086",
             "A370",

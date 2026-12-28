@@ -110,7 +110,7 @@ pub fn wrap(cx: &App, text: String, width: f32, size: f32) -> String {
     let mut wrapper = cx.text_system().line_wrapper(font(ui_face()), px(size));
     reflow(&text, |line| {
         let fragments = [LineFragment::Text { text: line }];
-        let fits = wrapper.wrap_line(&fragments, px(width - 4.), IndentAdjustment::NoIndent).next().is_none();
+        let fits = wrapper.wrap_line(&fragments, px(width - 4.)).next().is_none();
         fits
     })
 }

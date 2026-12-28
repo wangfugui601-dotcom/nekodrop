@@ -631,6 +631,14 @@ fn download_verified(
     dst: &Path,
     mirror: Option<&str>,
 ) -> Result<String, String> {
+    // Local-only build: firmware is pre-bundled (or reused from the official
+    // install's cache) and SHA-256 verified locally. Never download it.
+    let _ = mirror;
+    return Err(format!(
+        "firmware {} is not pre-bundled in this local build; refusing to download",
+        blob.name
+    ));
+    #[allow(unreachable_code)]
     let urls = blob.urls(mirror);
     let mut errors = Vec::new();
     for (index, url) in urls.iter().enumerate() {

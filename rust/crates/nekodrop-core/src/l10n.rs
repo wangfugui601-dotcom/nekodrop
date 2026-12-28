@@ -352,9 +352,7 @@ mod tests {
     fn l10n_self_test_and_formatting() {
         let (langs, count) = L::self_test().expect("all 10 locales valid");
         assert_eq!(langs, 10);
-        assert_eq!(count, 1113);
-        assert_eq!(L::t_for("en", "link.groupName"), "Device group name");
-        assert_eq!(L::t_for("zh", "link.groupName"), "设备组名称");
+        assert_eq!(count, 1112);
         assert_eq!(L::t_for("en", "set.media.split"), "Mixed");
         assert_eq!(L::t_for("zh", "set.media.split"), "混合");
         assert_eq!(L::t_for("en", "send.unconfirmed"),
@@ -372,8 +370,8 @@ mod tests {
         assert_eq!(L::t_for("zh", "about.capture"), "抓取日志");
         assert_eq!(L::t_for("en", "about.updates"), "Update settings");
 
-        assert_eq!(L::t_for("en", "verb"), "Send with nekodrop");
-        assert_eq!(L::t_for("zh", "verb"), "用 nekodrop 发送");
+        assert_eq!(L::t_for("en", "verb"), "Send with Laoda AirDrop");
+        assert_eq!(L::t_for("zh", "verb"), "用老大隔空投送发送");
         assert_eq!(L::f_for("en", "send.sending", &[&0.5]), "Sending 50%");
         assert_eq!(L::f_for("zh", "done.items", &[&3]), "3 个项目");
 

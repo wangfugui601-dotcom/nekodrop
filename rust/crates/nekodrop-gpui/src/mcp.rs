@@ -2,7 +2,6 @@
 use super::*;
 use nekodrop_transfer::tuning;
 use serde_json::Value;
-use std::sync::OnceLock;
 fn read(path: &std::path::Path, wifi: &Value) -> Option<Value> {
     use std::io::Read;
     let mut bytes = vec![];
@@ -86,8 +85,9 @@ fn profile_dialog(s: &mut Ui, w: &mut Window, cx: &mut Context<Ui>, export: bool
 }
 
 pub fn installed() -> bool {
-    static PRESENT: OnceLock<bool> = OnceLock::new();
-    *PRESENT.get_or_init(|| nekodrop_mcp::plugin().is_ok_and(|p| p.is_file()))
+    // Local-only build: MCP is removed; the named pipe is never opened,
+    // even if a stale nekodrop-mcp.exe or access file is left behind.
+    false
 }
 
 impl Ui {
@@ -105,7 +105,7 @@ impl Ui {
             if i == 1 && !status.enabled {
                 access.child(toggle.opacity(0.4));
             } else {
-                access.child(accessibility::toggle(click(toggle, 91200 + i, cx, move |s, _, cx| {
+                access.child(click(toggle, 91200 + i, cx, move |s, _, cx| {
                     let a = &mut s.state.mcp;
                     let (enabled, write) = if i == 0 {
                         (!a.enabled, false)
@@ -123,7 +123,7 @@ impl Ui {
                         s.dispatch(live::Action::Mcp(enabled, write));
                     }
                     cx.notify();
-                }), L::t(key), on));
+                }));
             }
         }
         if status.write {
@@ -155,7 +155,7 @@ impl Ui {
             }
             access.child(bar);
             let mid = access.row(cx, L::t("mcp.trial"), L::t("mcp.trial.hint"), 38., false);
-            access.child(accessibility::toggle(click(
+            access.child(click(
                 pages::toggle(482., mid - 10., status.tune, self.still),
                 91204,
                 cx,
@@ -168,7 +168,7 @@ impl Ui {
                     }
                     cx.notify();
                 },
-            ), L::t("mcp.trial"), status.tune));
+            ));
         }
         root = access.place(root, &mut top);
         let mut setup = forms::Group::new().title(L::t("mcp.setup"));
@@ -185,7 +185,7 @@ impl Ui {
                     cx.write_to_clipboard(ClipboardItem::new_string(text));
                     s.prefs.message=L::t("plugin.copied");
                 }
-            }).aria_label(format!("{} · {}", L::t("mcp.copy"), L::t(key))));
+            }));
         }
         root = setup.place(root, &mut top);
         let mut activity = forms::Group::new();

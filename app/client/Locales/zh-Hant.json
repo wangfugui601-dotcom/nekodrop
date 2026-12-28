@@ -1,5 +1,4 @@
 {
-  "link.groupName": "裝置群組名稱",
   "link.manage": "關聯裝置",
   "link.rediscover": "重新發現 AirDrop 後，請確認關聯。",
   "link.confirm": "待確認",
@@ -337,7 +336,7 @@
   "mcp.enable": "啟用 MCP 服務",
   "mcp.enable.hint": "允許本機 AI 用戶端讀取執行狀態。",
   "mcp.write": "允許寫入",
-  "mcp.write.hint": "授權期間可讀取個人資料、傳送檔案及修改設定，不再逐次確認。",
+  "mcp.write.hint": "允許 AI 在指定期間修改設定。",
   "mcp.setup": "連接用戶端",
   "mcp.prompt": "設定提示詞",
   "mcp.prompt.hint": "複製後交給 AI 完成設定。",

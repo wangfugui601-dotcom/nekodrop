@@ -149,12 +149,11 @@ mod tests {
     fn gpui_tray_helper_survives_display_change() {
         use crate::{Main, Settings, Ui, placement};
         use std::time::Duration;
-        gpui_platform::application().run(|cx| {
-            let task = super::super::open_anchor(cx);
+        gpui::Application::new().run(|cx| {
+            let anchor = super::super::open_anchor(cx).unwrap();
+            let handle = anchor.update(cx, |_, w, _| placement::handle(w)).unwrap();
             let ui = Ui::new(&["qa".into(), "--demo".into()]);
             cx.spawn(async move |cx| {
-                let anchor = task.await.unwrap();
-                let handle = anchor.update(cx, |_,w,_|placement::handle(w)).unwrap();
                 let timer = cx.background_executor().clone();
                 for page in [Main, Settings, Main] {
                     unsafe {
@@ -165,7 +164,7 @@ mod tests {
                         ShowWindow(hwnd, SW_SHOWNOACTIVATE);
                         assert_eq!(IsWindowVisible(hwnd), 0);
                     }
-                    cx.update(|cx| ui.open(page, cx));
+                    cx.update(|cx| ui.open(page, cx)).unwrap();
                     timer.timer(Duration::from_millis(450)).await;
                     let window = cx
                         .update(|cx| {
@@ -173,7 +172,8 @@ mod tests {
                                 .into_iter()
                                 .find_map(|h| h.downcast::<Ui>())
                                 .unwrap()
-                        });
+                        })
+                        .unwrap();
                     window
                         .update(cx, |_, win, _| {
                             assert_ne!(unsafe { IsWindowVisible(placement::handle(win) as _) }, 0);
@@ -186,9 +186,9 @@ mod tests {
                         })
                         .unwrap();
                     timer.timer(Duration::from_millis(200)).await;
-                    assert_eq!(cx.update(|cx| cx.windows().len()), 1);
+                    assert_eq!(cx.update(|cx| cx.windows().len()).unwrap(), 1);
                 }
-                cx.update(|cx| cx.quit());
+                cx.update(|cx| cx.quit()).unwrap();
             })
             .detach();
         });

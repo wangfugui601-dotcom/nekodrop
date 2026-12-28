@@ -40,6 +40,20 @@ impl Modules {
     pub const VIEW_GRID: &'static str = "grid";
     pub const APPLE_ID_PLUS: &'static str = "appleidplus";
 
+    /// Modules removed from the local-only build: other sharing protocols,
+    /// relay, and the Apple ID account helper. Never listed, even if an old
+    /// modules.json (or the store) says otherwise.
+    pub const REMOVED_LOCAL: &'static [&'static str] = &[
+        Self::QUICK_SHARE,
+        Self::HUAWEI,
+        Self::XIAOMI,
+        Self::LOCAL_SEND,
+        Self::MTA,
+        Self::MTA_V1,
+        Self::RELAY,
+        Self::APPLE_ID_PLUS,
+    ];
+
     /// Device views in the UI switch's order.
     pub const VIEWS: &'static [&'static str] =
         &[Self::VIEW_RADAR, Self::VIEW_LIST, Self::VIEW_GRID];
@@ -107,6 +121,12 @@ impl EnabledModules {
 
     /// True when `module` is listed in `modules.json` (or is a legacy module on an unmanaged install).
     pub fn listed(&self, module: &str) -> bool {
+        if Modules::REMOVED_LOCAL
+            .iter()
+            .any(|m| module.eq_ignore_ascii_case(m))
+        {
+            return false;
+        }
         match &self.installed {
             None => !module.eq_ignore_ascii_case(Modules::APPLE_ID_PLUS),
             Some(set) => set.contains(&module.to_ascii_lowercase()),
@@ -784,7 +804,8 @@ mod tests {
         let state = load_enabled_modules(&dir.join("modules.json"));
         assert!(!state.is_managed());
         for m in Modules::ALL {
-            assert_eq!(state.has(m), *m != Modules::APPLE_ID_PLUS, "{m}");
+            let removed = Modules::REMOVED_LOCAL.contains(m);
+            assert_eq!(state.has(m), !removed, "{m}");
         }
         assert_eq!(state.resolve_view(Some("grid")), "grid");
     }
@@ -801,7 +822,7 @@ mod tests {
 
         let mut loaded = load_enabled_modules(&path);
         assert!(loaded.is_managed());
-        assert!(loaded.has(Modules::QUICK_SHARE));
+        assert!(!loaded.has(Modules::QUICK_SHARE));
         assert!(loaded.has(Modules::THEMES));
         assert!(loaded.has(Modules::VIEW_RADAR));
         assert!(!loaded.has(Modules::HUAWEI));
@@ -825,7 +846,7 @@ mod tests {
             ..Settings::default()
         };
         loaded.apply_to_settings(&mut settings);
-        assert!(settings.quick_share_on);
+        assert!(!settings.quick_share_on);
         assert!(!settings.huawei_share_on);
         assert!(!settings.mta_v1_on);
         assert!(!settings.finder_look);
@@ -835,7 +856,7 @@ mod tests {
         fs::write(&path, "{ not valid json").unwrap();
         let broken = load_enabled_modules(&path);
         assert!(!broken.is_managed());
-        assert!(broken.has(Modules::HUAWEI));
+        assert!(!broken.has(Modules::HUAWEI));
         assert!(!broken.has("AppleIdPlus"));
     }
 
@@ -850,7 +871,7 @@ mod tests {
         assert!(!settings.apple_id_plus_on);
         settings.apple_id_plus_on = true;
         installed.apply_to_settings(&mut settings);
-        assert!(settings.apple_id_plus_on);
+        assert!(!settings.apple_id_plus_on);
         save_enabled_modules(&path, &["radar"]).unwrap();
         load_enabled_modules(&path).apply_to_settings(&mut settings);
         assert!(settings.apple_id_on && !settings.apple_id_plus_on);

@@ -100,7 +100,6 @@ fn show(
         Some((_, bounds)) => Bounds::new(bounds.center() - point(sz.width / 2., sz.height / 2.), sz),
         None => Bounds::centered(None, sz, cx),
     };
-    chrome::set_owner_enabled(handle, false);
     let result = cx.open_window(
         WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(pos)),
@@ -120,7 +119,7 @@ fn show(
             win.set_window_title("NekoDrop");
             cx.new(move |cx| {
                 let focus = cx.focus_handle();
-                focus.focus(win,cx);
+                focus.focus(win);
                 cx.on_release(move |_: &mut Confirm, _| {
                     if handle != 0 {
                         chrome::set_owner_enabled(handle, true);
@@ -138,9 +137,9 @@ fn show(
             })
         },
     );
-    cx.spawn(async move |_| {
-        if result.await.is_err() { chrome::set_owner_enabled(handle, true); }
-    }).detach();
+    if result.is_ok() && handle != 0 {
+        chrome::set_owner_enabled(handle, false);
+    }
 }
 
 impl Confirm {
@@ -169,7 +168,6 @@ impl Confirm {
 
 impl Render for Confirm {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        crate::LABEL_INDEX.with(|n| n.set(0));
         let h = f32::from(w.viewport_size().height);
         let pill = L::t("dialog.ask");
         let pill_w = (text_w(w, &pill, 10.5, FontWeight::SEMIBOLD) + 14.).ceil();
@@ -194,13 +192,10 @@ impl Render for Confirm {
             .overflow_hidden()
             .bg(material::background(w, cx))
             .font_family(ui_face())
-            .id("confirmation").role(Role::AlertDialog).aria_label(self.text.clone())
             .track_focus(&self.focus)
             .on_key_down(cx.listener(
                 |s, e: &KeyDownEvent, w, cx| match e.keystroke.key.as_str() {
-                    "tab" if e.keystroke.modifiers.shift => w.focus_prev(cx),
-                    "tab" => w.focus_next(cx),
-                    "enter" if s.focus.is_focused(w) => s.accept(w, cx),
+                    "enter" => s.accept(w, cx),
                     "escape" => s.cancel(w),
                     _ => {}
                 },
@@ -230,7 +225,7 @@ impl Render for Confirm {
                 1,
                 cx,
                 |s, w, _| s.cancel(w),
-            ).aria_label(L::t("set.cancel")))
+            ))
             .child(at(0., HEADER, WIDTH, 1.).bg(rgb(EDGE)))
             .child(
                 at(PAD_X, BODY_TOP, BODY_W, body_h)

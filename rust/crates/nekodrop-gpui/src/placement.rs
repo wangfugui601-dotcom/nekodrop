@@ -74,9 +74,6 @@ pub fn place(win: &Window, rect: PixelRect) {
 // Do not suppress size events from another window, user resize or DPI move.
 thread_local! {
     static MOVING: std::cell::Cell<isize> = const { std::cell::Cell::new(0) };
-    // GPUI delivers activation changes asynchronously. Sample the press
-    // here, before a quick click can be released or the cursor can move.
-    static OUTSIDE_PRESS: std::cell::Cell<Option<(isize, i32, i32)>> = const { std::cell::Cell::new(None) };
 }
 pub(super) fn reveal(hwnd: isize, rect: PixelRect) -> bool {
     let previous = MOVING.replace(hwnd);
@@ -324,15 +321,6 @@ fn install(win: &Window, kind: usize) {
         // Only a user sizing gesture writes geometry. A programmatic page
         // change, a drag, or a temporary work-area clamp must never save it.
         let main = kind & MAIN != 0;
-        if main && msg == windows_sys::Win32::UI::WindowsAndMessaging::WM_ACTIVATE {
-            let outside = wp & 0xffff == 0 && kind & WIDE == 0 && chrome::any_drag_button_down();
-            OUTSIDE_PRESS.set(if outside {
-                let p = chrome::cursor_position();
-                chrome::client_rect(hwnd)
-                    .filter(|r| !inside(*r, p.x, p.y))
-                    .map(|_| (hwnd, p.x, p.y))
-            } else { None });
-        }
         if main
             && msg == windows_sys::Win32::UI::WindowsAndMessaging::WM_SIZE
             && MOVING.get() == hwnd
@@ -519,41 +507,7 @@ pub(crate) fn bezier(x: f32, (a, b, c, d): (f32, f32, f32, f32)) -> f32 {
     }
     bez((lo + hi) * 0.5, b, d)
 }
-fn inside(r: PixelRect, x: i32, y: i32) -> bool {
-    (r.left..r.right).contains(&x) && (r.top..r.bottom).contains(&y)
-}
-
 impl Ui {
-    pub(super) fn on_panel_activation(&mut self, w: &mut Window, cx: &mut Context<Self>) {
-        if w.is_window_active() { return; }
-        let Some((hwnd, x, y)) = OUTSIDE_PRESS.take() else { return };
-        if hwnd != handle(w) || self.nav.tab.is_some() || self.panel.closing.is_some() {
-            return;
-        }
-        // Explorer activates on button-down too. Wait for a click, not
-        // a held button or a file drag. No polling while the panel is idle.
-        cx.spawn_in(w, async move |weak, cx| {
-            for _ in 0..32 {
-                cx.background_executor().timer(std::time::Duration::from_millis(20)).await;
-                if chrome::client_is_foreground() { return; }
-                let p = chrome::cursor_position();
-                if chrome::any_drag_button_down() {
-                    if p.x.abs_diff(x) > 6 || p.y.abs_diff(y) > 6 { return; }
-                    continue;
-                }
-                let _ = weak.update_in(cx, |ui, win, cx| {
-                    if ui.nav.tab.is_none() && ui.panel.closing.is_none()
-                        && !win.is_window_active() && handle(win) == hwnd
-                        && chrome::client_rect(hwnd).is_some_and(|r| !inside(r, p.x, p.y))
-                    {
-                        ui.close_panel(win, cx);
-                    }
-                });
-                return;
-            }
-        }).detach();
-    }
-
     pub fn close_panel(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         self.flush_editor(cx);
         if self.page != Main || self.still {

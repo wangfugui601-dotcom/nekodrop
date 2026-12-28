@@ -441,7 +441,7 @@ impl Ui {
                 .restyle(Part::Popup).shadow(motion::popup_shadow(1.))
                 .id(("hardware-options", i))
                 .overflow_y_scroll()
-                .on_scroll(cx.listener(|_, _, _, cx| cx.stop_propagation()))
+                .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.stop_propagation()))
                 .child(body),
         )
     }
@@ -588,12 +588,12 @@ impl Ui {
             let on = options.flags[i].unwrap_or_else(|| current(frame, i));
             let toggle = pages::toggle(482., y + height / 2. - 10., on,self.still);
             let mut row = div()
-                .child(txt(31., y + 8., 438., title.clone(), 13., INK))
+                .child(txt(31., y + 8., 438., title, 13., INK))
                 .child(copy(31., y + 24., 432., lines, hint));
             if enabled {
-                row = row.child(accessibility::toggle(click(toggle, 80400 + i, cx, move |s, _, _| {
+                row = row.child(click(toggle, 80400 + i, cx, move |s, _, _| {
                     s.prefs.hardware.flags[i] = (!on != current(&s.state.wifi, i)).then_some(!on)
-                }), title, on))
+                }))
             } else {
                 row = row.child(toggle).opacity(0.5)
             }
@@ -622,12 +622,12 @@ impl Ui {
             let lines=wrapped_height(cx,&hint,432.,12.).max(17.)*16./17.;
             let height=lines+24.;
             let toggle=pages::toggle(482.,y+height/2.-10.,on,self.still);
-            let mut row=div().child(txt(31.,y+8.,438.,title.clone(),13.,INK)).child(copy(31.,y+24.,432.,lines,hint));
+            let mut row=div().child(txt(31.,y+8.,438.,title,13.,INK)).child(copy(31.,y+24.,432.,lines,hint));
             let hw=frame["hardwareId"].clone();
             if enabled{
-                row=row.child(accessibility::toggle(click(toggle,124000+i,cx,move|s,_,_|{
+                row=row.child(click(toggle,124000+i,cx,move|s,_,_|{
                     if s.state.wifi["hardwareId"]==hw{s.prefs.hardware.stage(&s.state.wifi,&action);}
-                }), title, on))
+                }))
             }else{row=row.child(toggle).opacity(0.5)}
             controls=controls.child(row).child(at(31.,y+height+12.,490.,1.).bg(rgb(EDGE)));
             y+=height+28.;
@@ -648,26 +648,4 @@ impl Ui {
         }
         d
     }
-}
-
-// Both the settings form and assisted controls validate against the current card.
-pub(super) fn assisted_options(frame:&Value)->Value {
-    let flags = FLAGS.iter().map(|f|f.0).filter(|k|supported(frame,k)).collect::<Vec<_>>();
-    let modes = mode_picture::ORDER.into_iter().filter(|k| mode_picture::selectable(frame,k)).collect::<Vec<_>>();
-    json!({"flags":flags,"modes":modes,"channel":CHANNELS,"width":widths(frame)})
-}
-pub(super) fn assisted_command(frame:&Value,key:&str,value:&Value)->Option<Value> {
-    if frame.is_null() { return None; }
-    let mut options=Options::default();
-    match key {
-        "mode" => {
-            let mode=value.as_str()?;
-            return (mode_picture::ORDER.contains(&mode) && mode_picture::selectable(frame,mode))
-                .then(||json!({"do":"mode","mode":mode}));
-        }
-        "channel" => options.channel=Some(value.as_u64()?),
-        "width" => options.width=Some((frame["hardwareId"].as_str()?.to_owned(),value.as_u64()?)),
-        flag => options.flags[FLAGS.iter().position(|f|f.0==flag)?]=Some(value.as_bool()?),
-    }
-    options.commands(frame).ok()?.pop()
 }

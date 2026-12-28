@@ -1339,18 +1339,6 @@ impl Transfers {
         }
         Ok(())
     }
-    /// Keep an explicit accessibility confirmation bound to exactly one transfer.
-    pub(super) fn outgoing_id(&self, device:&str)->Option<&str> {
-        self.outgoing.iter().find(|(_,s)|s.device==device).map(|(id,_)|id.as_str())
-    }
-    pub(super) fn cancel_confirmed(&mut self,d:&Desktop,device:&str,id:&str)->Result<(),String> {
-        let send=self.outgoing.get_mut(id).filter(|s|s.device==device).ok_or("transfer expired")?;
-        let p=self.peers.iter().find(|p|p.id==device).ok_or("unknown device")?;
-        if let Some(origin)=&mut send.relay_from { origin.cleanup=None; }
-        d.core.protocol("transfer.cancel",&json!({"protocol":worker(&p.protocol),"id":id}))?;
-        send.armed=None;
-        Ok(())
-    }
     pub fn command(&mut self, d: &Desktop, cmd: &str, a: &Value) -> Reply {
         let core = &d.core;
         let device = field(a, "deviceId");
@@ -1379,8 +1367,19 @@ impl Transfers {
                 if let Some((id, send)) = self.outgoing.iter_mut().find(|(_, s)| s.device == device)
                 {
                     if send.armed.is_some_and(|at| at.elapsed().as_secs() < 3) {
-                        let id = id.clone();
-                        self.cancel_confirmed(d, device, &id)?;
+                        let p = self
+                            .peers
+                            .iter()
+                            .find(|p| p.id == device)
+                            .ok_or("unknown device")?;
+                        if let Some(origin) = &mut send.relay_from {
+                            origin.cleanup = None;
+                        }
+                        core.protocol(
+                            "transfer.cancel",
+                            &json!({"protocol":worker(&p.protocol),"id":id}),
+                        )?;
+                        send.armed = None;
                     } else {
                         send.armed = Some(Instant::now());
                     }
