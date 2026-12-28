@@ -47,6 +47,61 @@ foreach ($built in & "$PSScriptRoot\build-radios.ps1" -List) {
   if (!(Test-Path -LiteralPath "$repo\$built" -PathType Leaf)) { throw "Missing radio build output: $built" }
 }
 
+# Local-only build: firmware is always pre-bundled, but the upstream CI radios
+# artifact carries only the firmware licences, not the blobs (the workflow
+# cannot be changed here). The installer job has already run fetch-deps, so
+# stage the blobs from third_party exactly as the build-radio*.ps1 scripts do.
+if ($CiRust) {
+  'firmware (staged from third_party for the local-only bundle)'
+  $tp = "$repo\third_party"
+  function Stage-Firmware($dest, $source, $files) {
+    New-Item -ItemType Directory -Force $dest | Out-Null
+    foreach ($file in $files) {
+      $path = Join-Path $source $file
+      if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing firmware $path (fetch-deps first)" }
+      Copy-Item -LiteralPath $path -Destination $dest -Force
+    }
+  }
+  $intel = if ($env:NEKODROP_INTEL_FIRMWARE_ROOT) { $env:NEKODROP_INTEL_FIRMWARE_ROOT } else { "$tp\ForbiddenItlwm" }
+  $iwxFw = "$repo\build\iwxradio\firmware"
+  New-Item -ItemType Directory -Force $iwxFw | Out-Null
+  foreach ($pattern in 'iwlwifi-Qu*-68.ucode', 'iwlwifi-cc-a0-68.ucode', 'iwlwifi-so-a0-*-68.ucode',
+                       'iwlwifi-ty-a0-*-68.ucode', 'iwlwifi-*.pnvm') {
+    $hits = @(Get-ChildItem "$intel\itlwm\firmware" -Filter $pattern -ErrorAction SilentlyContinue)
+    if (!$hits) { throw "Missing Intel firmware $pattern in $intel\itlwm\firmware" }
+    $hits | Copy-Item -Destination $iwxFw -Force
+  }
+  Stage-Firmware $iwxFw "$tp\linux-firmware-iwlwifi-be200" @(
+    'iwlwifi-gl-c0-fm-c0-100.ucode', 'iwlwifi-bz-b0-fm-c0-c107.ucode')
+  foreach ($pattern in 'iwlwifi-bz-*.ucode', 'iwlwifi-bz-*.pnvm', 'iwlwifi-sc-*.ucode', 'iwlwifi-ma-*') {
+    Get-ChildItem "$tp\firmware" -Filter $pattern -ErrorAction SilentlyContinue |
+      Copy-Item -Destination $iwxFw -Force
+  }
+  Copy-Item "$intel\iwlwifi-firmware-license" "$iwxFw\LICENSE.iwlwifi-firmware" -Force
+  Stage-Firmware "$repo\build\rtw89radio\firmware" "$tp\linux-firmware-rtw8922a" @(
+    'rtw8922a_fw.bin', 'rtw8922a_fw-1.bin', 'rtw8922a_fw-2.bin', 'rtw8922a_fw-3.bin',
+    'rtw8922a_fw-4.bin', 'LICENCE.rtlwifi_firmware.txt')
+  Stage-Firmware "$repo\build\iwmradio\firmware" "$tp\linux-firmware-iwm9000" @(
+    'iwlwifi-9000-pu-b0-jf-b0-46.ucode', 'iwlwifi-9260-th-b0-jf-b0-46.ucode',
+    'LICENCE.iwlwifi_firmware')
+  Stage-Firmware "$repo\build\qcaradio\firmware" "$tp\linux-firmware-wcn7850" @(
+    'amss.bin', 'm3.bin', 'board-2.bin')
+  if (Test-Path -LiteralPath "$tp\linux-firmware-wcn7850\Notice.txt" -PathType Leaf) {
+    Copy-Item "$tp\linux-firmware-wcn7850\Notice.txt" `
+      "$repo\build\qcaradio\firmware\LICENCE.qca_wcn7850.txt" -Force
+  }
+  Stage-Firmware "$repo\build\mtradio\firmware" "$tp\linux-firmware-mt7902" @(
+    'WIFI_RAM_CODE_MT7902_1.bin', 'WIFI_MT7902_patch_mcu_1_1_hdr.bin', 'LICENCE.mediatek')
+  Stage-Firmware "$repo\build\mtradio\firmware" "$tp\linux-firmware-mt7925" @(
+    'WIFI_RAM_CODE_MT7925_1_1.bin', 'WIFI_MT7925_PATCH_MCU_1_1_hdr.bin')
+  Stage-Firmware "$repo\build\mtradio\firmware" "$tp\linux-firmware-mt7927" @(
+    'WIFI_RAM_CODE_MT6639_2_1.bin', 'WIFI_MT6639_PATCH_MCU_2_1_hdr.bin')
+  Stage-Firmware "$repo\build\mtkradio\firmware" "$tp\linux-firmware-mt7922" @(
+    'WIFI_MT7922_patch_mcu_1_1_hdr.bin', 'WIFI_RAM_CODE_MT7922_1.bin',
+    'WIFI_MT7961_patch_mcu_1a_2_hdr.bin', 'WIFI_RAM_CODE_MT7961_1a.bin',
+    'WIFI_MT7961_patch_mcu_1_2_hdr.bin', 'WIFI_RAM_CODE_MT7961_1.bin', 'LICENCE.mediatek')
+}
+
 'radio'
 New-Item -ItemType Directory -Force "$stage\radio\firmware" | Out-Null
 Copy-Item "$repo\build\iwxradio\winawdl_radio.exe" "$stage\radio\nekodrop-radio.exe"
