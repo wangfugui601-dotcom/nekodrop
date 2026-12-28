@@ -8,10 +8,10 @@
 [Setup]
 ; Local-only build: distinct AppId/dir so the official install stays as rollback.
 AppId={{8F3A2C41-6D9E-4B7A-9C2F-1E5D7A0B3C64}
-AppName=老大隔空投送
+AppName=Drop
 AppVersion={#AppVersion}
 AppPublisher=奶蛙小弟（本地专属版）
-DefaultDirName={autopf}\LaodaAirDrop
+DefaultDirName={autopf}\Drop
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
@@ -54,8 +54,8 @@ zh.Installing=正在安装驱动、TAP 网卡、防火墙规则和 nekodrop 服�
 en.Installing=Installing the driver, TAP adapter, firewall rules and the nekodrop service (about a minute)…
 zh.Failed=nekodrop 的系统组件没有装好：%n%n%1%n%n完整日志：%2
 en.Failed=nekodrop's system parts did not install:%n%n%1%n%nFull log: %2
-zh.StartNow=启动 老大隔空投送
-en.StartNow=Start Laoda AirDrop
+zh.StartNow=启动 Drop
+en.StartNow=Start Drop
 zh.Desktop=创建桌面快捷方式
 en.Desktop=Create a desktop shortcut
 zh.ClashEgress=TUN 模式下自动选择 Clash 出站网卡（需要时启用）
@@ -111,10 +111,10 @@ Source: "..\build\stage\*"; Excludes: "nekodrop-plugin-host.exe,nekodrop-mcp.exe
 [Icons]
 ; The AppUserModelID lets Windows show nekodrop's notifications under its own name.
 ; All Start menu entries live in one nekodrop folder (#326).
-Name: "{autoprograms}\老大隔空投送\老大隔空投送"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"
-Name: "{autodesktop}\老大隔空投送"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"; Tasks: desktop
+Name: "{autoprograms}\Drop\Drop"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"
+Name: "{autodesktop}\Drop"; Filename: "{app}\nekodrop.exe"; AppUserModelID: "nekodrop.app"; Tasks: desktop
 ; One-click rollback: gives the Wi-Fi card back to Intel's driver (restore.ps1).
-Name: "{autoprograms}\老大隔空投送\恢复 Windows Wi-Fi 驱动"; Filename: "{app}\restore.cmd"; IconFilename: "{sys}\netshell.dll"; IconIndex: 0
+Name: "{autoprograms}\Drop\恢复 Windows Wi-Fi 驱动"; Filename: "{app}\restore.cmd"; IconFilename: "{sys}\netshell.dll"; IconIndex: 0
 
 [InstallDelete]
 ; Versions before 2.7.7 put the shortcuts straight into Programs.
@@ -207,7 +207,7 @@ begin
         (WatcherCode <> 0) then
       Log('Could not signal the previous Clash TUN watcher.');
   WizardForm.StatusLabel.Caption := CustomMessage('Installing');
-  LogPath := ExpandConstant('{commonappdata}\nekodrop\install.log');
+  LogPath := ExpandConstant('{commondownloads}\drop-install.log');
   // The files are copied by now, so the bar stood full and still for the half
   // minute or more the driver, TAP and service take, and looked stuck (#45):
   // let it run while install.ps1 works.

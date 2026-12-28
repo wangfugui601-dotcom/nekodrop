@@ -24,7 +24,7 @@
   "link.skipped": "Elige la vía para {0} manualmente",
   "link.partial": "Ya en cola para {0}. No reenvíes. Se detuvo el envío por {1}",
   "link.changed": "El dispositivo ha cambiado. Selecciónalo de nuevo.",
-  "verb": "Enviar con Laoda AirDrop",
+  "verb": "Enviar con Drop",
   "ask.title": "{0} quiere enviar por AirDrop",
   "accept": "Aceptar",
   "accept.always": "Aceptar siempre",

@@ -1287,7 +1287,7 @@ if (-not $DryRun) {
     }
   }
   if (-not (Test-Path -LiteralPath "$Source\nekodrop.exe" -PathType Leaf)) { throw 'Missing client executable' }
-  $components = if ($hasUnified) { 'engine','plugin-host','flclash-link','huaweishare' }
+  $components = if ($hasUnified) { 'engine','flclash-link' }  # local-only: plugin-host/huaweishare excluded from package
                 else { 'plugin-host','service-rs','cli','airdrop','localsend','quickshare','huaweishare','mta','xiaomi' }
   foreach ($name in $components) {
     $required = Join-Path $Source "nekodrop-$name.exe"
@@ -1305,6 +1305,15 @@ if ((Get-Item -LiteralPath $LogDir -Force).Attributes -band [IO.FileAttributes]:
 & icacls.exe $LogDir /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
 Remove-Item (Join-Path $LogDir 'install-error.txt') -ErrorAction SilentlyContinue
 if (-not $DryRun) { Start-Transcript (Join-Path $LogDir 'install.log') -Force | Out-Null }
+function Copy-NekoInstallLog {
+  try {
+    $pub = Join-Path $env:PUBLIC 'Downloads'
+    if (Test-Path -LiteralPath $pub) {
+      Copy-Item -LiteralPath (Join-Path $LogDir 'install.log') -Destination (Join-Path $pub 'drop-install.log') -Force -ErrorAction SilentlyContinue
+      Copy-Item -LiteralPath (Join-Path $LogDir 'install-error.txt') -Destination (Join-Path $pub 'drop-install-error.txt') -Force -ErrorAction SilentlyContinue
+    }
+  } catch { }
+}
 $script:ServiceWasRunning = $false
 trap {
   if ($SelfTest) { Write-Host ($_ | Out-String); exit 1 }
@@ -1320,6 +1329,7 @@ trap {
     } catch { }
   }
   if (-not $DryRun) { Stop-Transcript | Out-Null }
+  Copy-NekoInstallLog
   exit 1
 }
 $CertSubject = 'CN=nekodrop driver (signed on this PC)'
@@ -1802,5 +1812,5 @@ Step 'configure one-shot Wi-Fi recovery after an interrupted handoff' {
     Register-ScheduledTask -TaskName $taskName -TaskPath '\' -Action $action -Trigger $trigger -Settings $settings -User 'SYSTEM' -RunLevel Highest -Force -ErrorAction Stop | Out-Null
   }
 }
-if ($DryRun) { 'Dry run: nothing was changed.' } else { 'nekodrop is installed.'; Stop-Transcript | Out-Null }
+if ($DryRun) { 'Dry run: nothing was changed.' } else { 'nekodrop is installed.'; Stop-Transcript | Out-Null; Copy-NekoInstallLog }
 exit 0

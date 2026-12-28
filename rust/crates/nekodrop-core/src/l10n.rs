@@ -370,8 +370,8 @@ mod tests {
         assert_eq!(L::t_for("zh", "about.capture"), "抓取日志");
         assert_eq!(L::t_for("en", "about.updates"), "Update settings");
 
-        assert_eq!(L::t_for("en", "verb"), "Send with Laoda AirDrop");
-        assert_eq!(L::t_for("zh", "verb"), "用老大隔空投送发送");
+        assert_eq!(L::t_for("en", "verb"), "Send with Drop");
+        assert_eq!(L::t_for("zh", "verb"), "用Drop发送");
         assert_eq!(L::f_for("en", "send.sending", &[&0.5]), "Sending 50%");
         assert_eq!(L::f_for("zh", "done.items", &[&3]), "3 个项目");
 
