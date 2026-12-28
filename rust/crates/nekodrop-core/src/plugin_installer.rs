@@ -286,9 +286,10 @@ impl PluginInstaller {
         let path = app_dir.join("modules.json");
         let old = load_enabled_modules(&path);
         let had_plus = old.has(Modules::APPLE_ID_PLUS);
-        let install_plus = chosen
-            .iter()
-            .any(|id| id.eq_ignore_ascii_case(Modules::APPLE_ID_PLUS));
+        // Local-only build: Apple ID Plus is removed, so never install its
+        // root trust even if a stale module list still names it.
+        let install_plus = false;
+        let _ = &chosen;
         if install_plus && !had_plus {
             hooks.apple_id_plus_trust(app_dir, true)?;
         }
@@ -601,6 +602,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "local-only build: Apple ID Plus module is removed"]
     fn apple_id_plus_module_changes_track_root_trust_and_roll_back_on_error() {
         struct Trust {
             calls: Mutex<Vec<bool>>,

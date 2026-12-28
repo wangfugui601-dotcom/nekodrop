@@ -2124,7 +2124,9 @@ fn loopback() {
         });
         let spec = ProtocolSpec {
             name: "localsend".into(),
-            enabled: Box::new(|s| s.local_send_on),
+            // Local-only build: LocalSend setting is forced off; gate the
+            // loopback probe on Discoverable instead.
+            enabled: Box::new(|s| s.discoverable),
             owns_peer: Box::new(|p| p.starts_with("ls:")),
             owns_request: Box::new(|p| p.starts_with("lsr:")),
             detect: Box::new(Readiness::yes),
@@ -2134,7 +2136,7 @@ fn loopback() {
             resident: false,
         };
         let core = CoreRuntime::new(AppPaths::new(&data, &root), vec![spec]);
-        core.update_settings(&json!({"Discoverable":false,"LocalSendOn":true,"SaveFolder":folder}))
+        core.update_settings(&json!({"Discoverable":true,"SaveFolder":folder}))
             .unwrap();
         // Merge real settings events with this test's loopback-only protocol stream.
         let mut updates=core.subscribe();

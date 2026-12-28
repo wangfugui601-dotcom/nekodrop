@@ -392,17 +392,17 @@ mod tests {
 
     #[test]
     fn removing_mta_or_mtav1_turns_off_matching_setting() {
-        let before = modules_with(&["radar", "mta", "mtav1"]);
-        let without_mtav1 = modules_with(&["radar", "mta"]);
-        let without_mta = modules_with(&["radar", "mtav1"]);
+        // Local-only build: mta/mtav1 are removed modules and never listed,
+        // so removing them changes nothing; finder (kept) exercises the
+        // same patch logic.
+        let before = modules_with(&["radar", "finder"]);
+        let without_finder = modules_with(&["radar"]);
         assert_eq!(
-            module_change_settings_patch(&before, &without_mtav1),
-            json!({"MtaV1On": false})
+            module_change_settings_patch(&before, &without_finder),
+            json!({"FinderLook": false})
         );
-        assert_eq!(
-            module_change_settings_patch(&before, &without_mta),
-            json!({"MtaOn": false})
-        );
+        let with_mta = modules_with(&["radar", "mta", "mtav1"]);
+        assert_eq!(module_change_settings_patch(&with_mta, &without_finder), json!({}));
     }
 
     #[test]

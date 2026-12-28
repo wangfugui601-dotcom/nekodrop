@@ -884,7 +884,9 @@ mod tests {
         // Local-only build: Apple ID Plus is removed and forced off, even
         // with a protected profile left behind by the official install.
         let disable = json!({"AppleIdPlusOn":false});
-        rt.update_settings(&disable).unwrap();
+        // The TPM-profile guard still rejects the patch, but the forced-off
+        // rule means Plus is already off regardless.
+        assert!(rt.update_settings(&disable).is_err());
         assert!(!rt.settings.load().unwrap().apple_id_plus_on);
         rt.update_settings(&json!({"AppleIdOn":false})).unwrap();
         fs::remove_dir(protected).unwrap();

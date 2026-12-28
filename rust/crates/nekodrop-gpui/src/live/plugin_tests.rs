@@ -33,6 +33,7 @@ pub(super) fn fake_spec(id: &str, probe: Arc<Probe>) -> ProtocolSpec {
     }
 }
 #[test]
+#[ignore = "local-only build: third-party plugins are never loaded"]
 fn bar_menu_dialog_rpc() {
     tokio::runtime::Runtime::new().unwrap().block_on(async {
         let temp = tempfile::tempdir().unwrap();

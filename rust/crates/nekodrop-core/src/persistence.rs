@@ -248,9 +248,21 @@ mod upgrade_parity {
                 assert_eq!(&actual[k],v,"WPF field {k}");
             }
         };
-        check(repo.load().unwrap(), &doc);
+        // Local-only build: load/save force-disable updates, accounts, other
+        // protocols and relay, so those fields do not round-trip; every
+        // other WPF field still must.
+        let mut expected = doc.clone();
+        for key in ["CheckUpdates","PreviewUpdates","AppleIdOn","AppleIdPlusOn",
+                    "MtaOn","MtaV1On","LocalSendOn","QuickShareOn","HuaweiShareOn",
+                    "XiaomiShareOn","RelayOn"] {
+            expected.insert(key.into(), json!(false));
+        }
+        expected.insert("Receive".into(), json!("everyone"));
+        expected.insert("StoreSources".into(), json!([]));
+        expected.insert("SkipVersion".into(), json!(""));
+        check(repo.load().unwrap(), &expected);
         repo.update(&json!({"WarmStandby":true})).unwrap();
-        check(SettingsRepository(path).load().unwrap(), &doc);
+        check(SettingsRepository(path).load().unwrap(), &expected);
         println!("WPF fields ({}): {}", doc.len(), doc.keys().cloned().collect::<Vec<_>>().join(", "));
     }
     use crate::{appleid::AppleIdentity,history::TransferHistory,plugin_host::PluginHost,
