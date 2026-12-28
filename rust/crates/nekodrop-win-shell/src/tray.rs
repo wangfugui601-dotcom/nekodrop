@@ -289,16 +289,23 @@ pub fn draw_receive_state_bgra(
             px[i + 2] = fg.r;
             px[i + 3] = (a * coverage).round().clamp(0.0, 255.0) as u8;
         }
-        if state == TrayReceiveState::Waiting {
-            // Amber vs teal badge both saturate the brightness coverage above,
-            // so monochrome Waiting would render identical to Receiving.
-            // Dim the badge disc (98,82)..(124,108)/128 to keep states apart.
+        // Amber vs teal badge both saturate the brightness coverage above,
+        // and the mirrored Sending badge is symmetric at tray sizes, so all
+        // three states would render identical in monochrome. Dim the badge
+        // disc (98,82)..(124,108)/128 by a per-state factor to keep apart:
+        // Waiting 2/5, Receiving full, Sending 7/10.
+        let dim = match state {
+            TrayReceiveState::Waiting => Some((2u32, 5u32)),
+            TrayReceiveState::Sending => Some((7, 10)),
+            _ => None,
+        };
+        if let Some((num, den)) = dim {
             let n = size as usize;
             let edge = |v: usize| (n * v + 64) / 128;
             for y in edge(82)..edge(108) {
                 for x in edge(98)..edge(124) {
                     let i = 4 * (y * n + x) + 3;
-                    px[i] = (px[i] as u32 * 2 / 5) as u8;
+                    px[i] = (px[i] as u32 * num / den) as u8;
                 }
             }
         }
