@@ -49,13 +49,20 @@ macro_rules! check {
     };
 }
 fn worker(protocol: &str) -> Test {
+    // Local-only build: the LocalSend/MTA/Quick Share/Xiaomi workers are
+    // removed, so these self-tests now verify the removal instead of running
+    // the worker: no standalone exe is staged and the engine must refuse the
+    // applet. The self-test count stays at 30 for the installer check.
     let path = std::env::current_exe()?.with_file_name(format!("nekodrop-{protocol}.exe"));
-    let engine=path.with_file_name("nekodrop-engine.exe");
-    let mut cmd=if !path.is_file() && engine.is_file() && matches!(protocol,"airdrop"|"localsend"|"mta"|"xiaomi"|"quickshare"){
-        let mut cmd=Command::new(engine);cmd.arg(protocol);cmd
-    }else{Command::new(path)};
-    let status=cmd.arg("--selftest").status()?;
-    check!(status.success());
+    check!(!path.is_file());
+    let engine = path.with_file_name("nekodrop-engine.exe");
+    if engine.is_file() {
+        let status = Command::new(engine)
+            .arg(protocol)
+            .arg("--selftest")
+            .status()?;
+        check!(!status.success());
+    }
     Ok(())
 }
 fn sandbox_check(root: &Path) -> Test {
@@ -418,7 +425,9 @@ pub(super) fn run(args: &[String]) -> Result<bool, Box<dyn std::error::Error>> {
             let path = root.join("modules.json");
             save_enabled_modules(&path, &["mta", "list"])?;
             let modules = load_enabled_modules(&path);
-            check!(modules.is_managed() && modules.has("mta") && modules.has("list"));
+            // Local-only build: removed modules never report as enabled, even
+            // when an old modules.json still lists them.
+            check!(modules.is_managed() && !modules.has("mta") && modules.has("list"));
             check!(ModuleDialog::parse_value(
                 &json!({"title":"Example","text":"Confirm?","buttons":["OK"]})
             )

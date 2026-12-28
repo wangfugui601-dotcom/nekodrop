@@ -24,7 +24,7 @@
   "link.skipped": "{0} の送信経路を手動で選択してください",
   "link.partial": "{0} への送信は開始済みです。再送しないでください。中断理由は {1} です。",
   "link.changed": "デバイスが変更されました。選び直してください。",
-  "verb": "nekodropで送信",
+  "verb": "Laoda AirDropで送信",
   "ask.title": "{0}がAirDropで送信しようとしています",
   "accept": "受け入れる",
   "accept.always": "常に受け入れる",
