@@ -980,6 +980,9 @@ mod tests {
         };
         for dark in [false, true] {
             s.system = (dark, 0x4183f5);
+            // Drop local-only: native() is light unless dark is picked
+            // explicitly, so pick it to compare against the dark palette.
+            s.color_mode = if dark { "dark" } else { "light" }.into();
             for t in s.themes.iter() {
                 s.accent = id(t).to_string();
                 let p = Palette::new(t, s.system);
