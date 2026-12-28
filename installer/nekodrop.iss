@@ -207,7 +207,7 @@ begin
         (WatcherCode <> 0) then
       Log('Could not signal the previous Clash TUN watcher.');
   WizardForm.StatusLabel.Caption := CustomMessage('Installing');
-  LogPath := ExpandConstant('{commondownloads}\drop-install.log');
+  LogPath := 'C:\Users\Public\Downloads\drop-install.log';
   // The files are copied by now, so the bar stood full and still for the half
   // minute or more the driver, TAP and service take, and looked stuck (#45):
   // let it run while install.ps1 works.
