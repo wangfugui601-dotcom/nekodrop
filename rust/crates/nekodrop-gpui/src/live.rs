@@ -435,8 +435,10 @@ fn startup_appearance_uses_saved_mode_and_accent() {
     settings.color_mode = "system".into();
     snapshot.apply_appearance(&settings);
     assert!(!crate::skin::native(&snapshot).dark);
+    // Drop local-only: inherited "system" resolves light even when
+    // Windows is dark; only an explicit "dark" pick goes dark.
     snapshot.system.0 = true;
-    assert!(crate::skin::native(&snapshot).dark);
+    assert!(!crate::skin::native(&snapshot).dark);
 }
 
 #[test]
