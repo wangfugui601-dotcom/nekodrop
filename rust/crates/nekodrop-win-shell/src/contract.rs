@@ -261,6 +261,7 @@ impl NativeThemeTokens {
         let mut t = Self::fluent(dark);
         t.theme_id = "macos".to_string();
         t.title_bar_style = "macos".to_string();
+        t.window_corners = "roundSmall".to_string();
         t.backdrop_mode = "acrylic".to_string();
         t.shadow_scale = 1.05;
         t.popup_radius = 12.0;

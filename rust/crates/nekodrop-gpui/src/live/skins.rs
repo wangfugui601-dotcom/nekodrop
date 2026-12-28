@@ -246,7 +246,9 @@ impl Desktop {
                 let current = self.core.settings().map_err(err)?.accent;
                 uninstall(&folder, key)?;
                 if current.eq_ignore_ascii_case(key) {
-                    String::new()
+                    // Drop local-only default theme (empty accent is
+                    // migrated to macos on load, so write it directly).
+                    "macos".into()
                 } else {
                     current
                 }
@@ -423,7 +425,7 @@ mod tests {
         d.call("remove_custom_theme", &json!({"id":"pearl"}))
             .await
             .unwrap();
-        assert_eq!(d.core.settings().unwrap().accent, "");
+        assert_eq!(d.core.settings().unwrap().accent, "macos");
         let doc: Value =
             serde_json::from_slice(&fs::read(&d.core.paths().settings).unwrap()).unwrap();
         assert_eq!(doc["unknown"], 27);
