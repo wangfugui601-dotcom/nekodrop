@@ -288,7 +288,7 @@ async fn drive(
  // RegisterHotKey failed because another process owns the combo; surface it
  // the way the WPF settings page does instead of silently keeping the old key.
  E::HotkeyRejected(combo)=>{
- let _=nekodrop_win_shell::toast::show_toast(&nekodrop_win_shell::contract::ToastPayload::Copied{title:"NekoDrop".to_owned(),body:L::f("set.hotkeyTaken",&[&combo])});
+ let _=nekodrop_win_shell::toast::show_toast(&nekodrop_win_shell::contract::ToastPayload::Copied{title:"Drop".to_owned(),body:L::f("set.hotkeyTaken",&[&combo])});
  }
  E::DragFloatPlacementChanged{dock,anchor,x,y}=>l.send(Action::Settings(json!({"DragFloatDock":dock,"DragFloatAnchor":anchor,"DragFloatX":x,"DragFloatY":y}))),
  E::DragFloatCancelDevice(id)=>l.send(Action::Transfer("arm_or_cancel_transfer",json!({"deviceId":id}))),

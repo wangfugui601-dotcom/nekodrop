@@ -953,7 +953,7 @@ fn run(
         let hwnd = CreateWindowExW(
             WS_EX_LAYERED | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
             &class,
-            w!("NekoDrop"),
+            w!("Drop"),
             WS_POPUP,
             0,
             0,

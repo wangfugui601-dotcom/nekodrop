@@ -276,6 +276,30 @@ fn guide(x:f32,y:f32,r:f32,thickness:f32,color:u32,labels:&[Caption])->Div {
     }).size_full())
 }
 
+/// One ripple's radius and opacity at scene clock `t` (3.6 s loop).
+/// Each ring lives 2.4 s, staggered by 0.8 s; radius eases out from the
+/// hub rim to the orbit, opacity fades in fast and out slow.
+fn ripples(t: f32, outer: f32) -> Vec<(f32, f32)> {
+    (0..3)
+        .map(|k| {
+            let u = ((t + k as f32 * 0.8) % 2.4) / 2.4;
+            let radius = 29. + (outer - 29.) * motion::ease(u);
+            let alpha = 0.32 * (u * 6.).min(1.) * (1. - u) * (1. - u);
+            (radius, alpha)
+        })
+        .collect()
+}
+#[::core::prelude::v1::test]
+fn ripples_expand_and_fade() {
+    for t in [0., 0.7, 1.9, 3.5] {
+        let rings = ripples(t, 117.);
+        assert_eq!(rings.len(), 3);
+        assert!(rings.iter().all(|(r, a)| (29. ..=117.).contains(r) && (0. ..=0.32).contains(a)));
+    }
+    // A newborn ring is at the hub and invisible; it only fades in.
+    assert!(ripples(0., 117.).iter().any(|(r, a)| *r < 31. && *a < 0.01));
+}
+
 impl Ui {
     fn radar_captions(&self,width:f32,r:f32,cx:&App)->Vec<Caption> {
         let n=self.state.devices.len();
@@ -721,7 +745,7 @@ impl Ui {
                 || (radio == Some("off") && self.state.wifi["mode"] == "ondemand"));
         let starting = air && !self.demo && radio == Some("starting");
         let transferring = self.state.devices.iter().any(nearby::transferring);
-        let listening = ready && self.state.online && win.is_window_active() && hint.is_none();
+        let listening = ready && self.state.online && win.is_window_active();
         let animate = (listening || transferring) && mode == 0 && !self.still && {
             use windows_sys::Win32::UI::WindowsAndMessaging::{IsIconic, IsWindowVisible};
             let hwnd = placement::handle(win) as _;
@@ -756,6 +780,16 @@ impl Ui {
                 } else {
                     styled_guide(x, y, radius, look, &labels).opacity(look.alpha * fade)
                 });
+            }
+            // Signal ripples: rings leave the hub, ease out to the orbit
+            // and fade before they reach it. Three, staggered, so the
+            // search reads as continuous without strobing.
+            if animate && look.pulse && (ready || transferring) {
+                if let Some(clock) = clock {
+                    for (radius, alpha) in ripples(clock, r) {
+                        d = d.child(guide(x, y, radius, 1.5, TEAL, &labels).opacity(alpha));
+                    }
+                }
             }
             let age = self
                 .state

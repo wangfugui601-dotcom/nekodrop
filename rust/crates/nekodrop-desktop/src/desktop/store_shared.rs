@@ -285,7 +285,7 @@ impl Desktop {
                             m.permissions.join(", ")
                         );
                         let answer = rfd::AsyncMessageDialog::new()
-                            .set_title("NekoDrop")
+                            .set_title("Drop")
                             .set_description(prompt)
                             .set_buttons(rfd::MessageButtons::OkCancel)
                             .show()

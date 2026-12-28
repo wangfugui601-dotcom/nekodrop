@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace NekoDrop;
+namespace Drop;
 
 /// <summary>
 /// The language follows the Windows display language unless Settings.Language
@@ -40,7 +40,7 @@ public static class L
 
     static Dictionary<string, string> Load(string code)
     {
-        using var source = typeof(L).Assembly.GetManifestResourceStream($"NekoDrop.Locales.{code}.json");
+        using var source = typeof(L).Assembly.GetManifestResourceStream($"Drop.Locales.{code}.json");
         return source is null ? new() : JsonSerializer.Deserialize<Dictionary<string, string>>(source) ?? new();
     }
 
@@ -81,12 +81,12 @@ public static class L
                 if (!Strings.ContainsKey(key)) Fail($"{code}: unknown key {key}");
         }
         // Locales/en.json is the source Crowdin translates (crowdin.yml); it must match Strings.
-        using (var en = typeof(L).Assembly.GetManifestResourceStream("NekoDrop.Locales.en.json"))
+        using (var en = typeof(L).Assembly.GetManifestResourceStream("Drop.Locales.en.json"))
         {
             var exported = en is null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(en);
             if (exported is null || exported.Count != Strings.Count ||
                 Strings.Any(pair => !exported.TryGetValue(pair.Key, out var text) || text != pair.Value.En))
-                Fail("Locales/en.json is out of date: run nekodrop.exe --export-locale-source app/client/Locales/en.json");
+                Fail("Locales/en.json is out of date: run Drop.exe --export-locale-source app/client/Locales/en.json");
         }
         if (failures == 0) Console.WriteLine($"Localization self-test passed ({Cultures.Count} languages, {Strings.Count} UI strings).");
         return failures == 0 ? 0 : 1;
@@ -109,7 +109,7 @@ public static class L
     static readonly Dictionary<string, (string Zh, string En)> Strings = new()
     {
         // Explorer, notifications
-        ["verb"] = ("用 nekodrop 发送", "Send with nekodrop"),
+        ["verb"] = ("用 Drop 发送", "Send with Drop"),
         ["ask.title"] = ("{0} 想通过 AirDrop 发送", "{0} wants to AirDrop"),
         ["accept"] = ("接受", "Accept"),
         ["accept.always"] = ("总是接受", "Always accept"),
@@ -130,7 +130,7 @@ public static class L
         ["clip.missing"] = ("文件不存在或已被移动", "File no longer exists"),
 
         // Tray
-        ["tray.open"] = ("打开 nekodrop", "Open nekodrop"),
+        ["tray.open"] = ("打开 Drop", "Open Drop"),
         ["tray.receive"] = ("允许接收", "Allow receiving"),
         ["tray.autoAccept"] = ("自动同意接收", "Auto-accept"),
         ["tray.mode"] = ("联网方式", "Wi-Fi and AirDrop"),
@@ -139,7 +139,7 @@ public static class L
         ["tray.quit"] = ("退出", "Quit"),
 
         // Status
-        ["status.connecting"] = ("正在连接 nekodrop 服务…", "Connecting to the nekodrop service…"),
+        ["status.connecting"] = ("正在连接 Drop 服务…", "Connecting to the Drop service…"),
         ["status.on"] = ("AirDrop 已开启 · 信道 {0}", "AirDrop on · channel {0}"),
         ["status.error"] = ("AirDrop 出错", "AirDrop error"),
         ["status.standby"] = ("AirDrop 待命（按需开启）", "AirDrop on standby (on demand)"),
@@ -183,8 +183,8 @@ public static class L
         ["airdrop.clearStaged"] = ("清除已选文件", "Clear the selected files"),
         ["airdrop.window"] = ("隔空投送", "AirDrop"),
         ["set.finderLook"] = ("完全模仿访达", "Completely like Finder"),
-        ["set.adminDrag"] = ("nekodrop 正以管理员权限运行：Windows 不允许从资源管理器把文件拖进管理员窗口（UIPI），拖放会没有反应。用普通权限重新启动即可。", "nekodrop is running as administrator: Windows blocks drag-and-drop from Explorer into an elevated window (UIPI), so dropping files does nothing. Start it normally instead."),
-        ["set.finderLookHint"] = ("打开后 nekodrop 不再弹小面板：点快捷方式、资源管理器「用 nekodrop 发送」或有人隔空投送过来时，都会打开一个和访达一样的隔空投送窗口——只有设备网格和「允许这些人发现我」，没有历史、文件列表和状态栏。", "Turns the small panel into one AirDrop window shaped like Finder: devices as tiles and who may find this PC, with no history, file list or status bar. Opened by the shortcut, Explorer's Send, or an incoming AirDrop."),
+        ["set.adminDrag"] = ("Drop 正以管理员权限运行：Windows 不允许从资源管理器把文件拖进管理员窗口（UIPI），拖放会没有反应。用普通权限重新启动即可。", "Drop is running as administrator: Windows blocks drag-and-drop from Explorer into an elevated window (UIPI), so dropping files does nothing. Start it normally instead."),
+        ["set.finderLookHint"] = ("打开后 Drop 不再弹小面板：点快捷方式、资源管理器「用 Drop 发送」或有人隔空投送过来时，都会打开一个和访达一样的隔空投送窗口——只有设备网格和「允许这些人发现我」，没有历史、文件列表和状态栏。", "Turns the small panel into one AirDrop window shaped like Finder: devices as tiles and who may find this PC, with no history, file list or status bar. Opened by the shortcut, Explorer's Send, or an incoming AirDrop."),
         ["radar.thisPc"] = ("本机", "This PC"),
         ["set.accent"] = ("主题色", "Accent colour"),
         ["set.accent.system"] = ("跟随系统", "Same as Windows"),
@@ -274,7 +274,7 @@ public static class L
         ["main.allHistory"] = ("全部历史", "All history"),
         ["main.open"] = ("打开", "Open"),
         ["main.incomplete"] = ("传输未完成", "Did not finish"),
-        ["hist.title"] = ("传输历史 · nekodrop", "Transfer history · nekodrop"),
+        ["hist.title"] = ("传输历史 · Drop", "Transfer history · Drop"),
         ["hist.heading"] = ("传输历史", "Transfer history"),
         ["hist.all"] = ("全部", "All"),
         ["hist.received"] = ("收到", "Received"),
@@ -432,7 +432,7 @@ public static class L
         ["drag.pill"] = ("拖到这里，发送到附近设备", "Drop here to send to nearby devices"),
         ["drag.pillDefaultOne"] = ("拖到这里，直接发给 {0}", "Drop here to send straight to {0}"),
         ["drag.pillDefaultMany"] = ("拖到这里，直接发给 {0} 台默认设备", "Drop here to send straight to {0} default devices"),
-        ["drag.title"] = ("nekodrop · 拖拽发送", "nekodrop · Drop to send"),
+        ["drag.title"] = ("Drop · 拖拽发送", "Drop to send"),
         ["drag.moveTip"] = ("拖动可移至屏幕任意位置并记住", "Drag to move anywhere on screen and remember"),
         ["drag.pin"] = ("置顶窗口（保持在最前且不自动收起）", "Pin on top (stay above windows & keep open)"),
         ["drag.unpin"] = ("已置顶 · 点击取消置顶", "Pinned on top · click to unpin"),
@@ -509,22 +509,22 @@ public static class L
         ["aid.downloading"] = ("正在从 Apple 下载 iCloud 组件：{0}%（{1} / {2} MB，只需下载一次）", "Downloading iCloud's component from Apple: {0}% ({1} of {2} MB, once)"),
         ["aid.tooOld"] = ("Apple 不接受这个账号用 iCloud for Windows 7.21 的组件登录。这是「仅限联系人」实验功能目前的限制，正在找办法；暂时可以用「从 Mac 导入证书」，或者把接收设为「所有人」。（{0}）",
                           "Apple does not accept iCloud for Windows 7.21's component for this account. This is a current limit of the experimental Contacts Only; we are looking into it. For now, import a certificate from a Mac, or receive from Everyone. ({0})"),
-        ["aid.wrongAoskit"] = ("AOSKit.dll 被换成了新版 iCloud 的 64 位文件，nekodrop 只能用 7.21 的 32 位版本。请删除 %LOCALAPPDATA%\\WirDrop\\icloud 文件夹后重新登录，会自动重新下载。（{0}）",
-                               "AOSKit.dll was replaced by a newer iCloud's 64-bit one; nekodrop can only use 7.21's 32-bit one. Delete the folder %LOCALAPPDATA%\\WirDrop\\icloud and sign in again: it is downloaded again. ({0})"),
+        ["aid.wrongAoskit"] = ("AOSKit.dll 被换成了新版 iCloud 的 64 位文件，Drop 只能用 7.21 的 32 位版本。请删除 %LOCALAPPDATA%\\WirDrop\\icloud 文件夹后重新登录，会自动重新下载。（{0}）",
+                               "AOSKit.dll was replaced by a newer iCloud's 64-bit one; Drop can only use 7.21's 32-bit one. Delete the folder %LOCALAPPDATA%\\WirDrop\\icloud and sign in again: it is downloaded again. ({0})"),
         ["aid.downloadingMb"] = ("正在从 Apple 下载 iCloud 组件：{0} MB（只需下载一次）", "Downloading iCloud's component from Apple: {0} MB (once)"),
         ["set.trustedAddNone"] = ("还没有设备向这台电脑发送过文件", "No device has sent to this PC yet"),
         ["set.remove"] = ("移除", "Remove"),
         ["set.card"] = ("无线网卡", "Wi-Fi card"),
         ["set.card.detectedBadge"] = ("已自动识别", "Detected"),
-        ["set.coexPlan.short"] = ("nekodrop 连的 Wi-Fi 和 AirDrop 不在同一信道时，按苹果的方式分时。", "Apple-style time sharing when nekodrop's Wi-Fi is on another channel than AirDrop."),
+        ["set.coexPlan.short"] = ("Drop 连的 Wi-Fi 和 AirDrop 不在同一信道时，按苹果的方式分时。", "Apple-style time sharing when Drop's Wi-Fi is on another channel than AirDrop."),
         ["set.highThroughput"] = ("高吞吐模式（Wi-Fi 6 HE80 + MTU 1500）", "High-throughput mode (Wi-Fi 6 HE80 + MTU 1500)"),
         ["set.highThroughput.short"] = ("在 5 GHz 80 MHz 下启用 HE80 和 RX A-MSDU，awdl0 MTU 提至 1500。适用于 AX200+、MT7922、MT7925。断流时请关闭。", "Enable Wi-Fi 6 (HE80) capability, RX A-MSDU aggregation on 5 GHz 80 MHz, and raise awdl0 MTU to 1500 (for AX200+/MT7922/MT7925; turn off if transfers stall)."),
         ["set.dataPlaneAccel"] = ("实验性数据面加速（默认关闭）", "Experimental data-plane acceleration (off by default)"),
         ["set.dataPlaneAccel.short"] = ("多连接：关闭时约 20–45 Mbps，开启后 150–190 Mbps（40 并发约 200 Mbps），单连接吞吐不变。代价是 10–20 ms 抖动与 CPU 占用，个别网卡可能有断流风险；开启后 AirDrop 会重启数秒。适合 AX200，异常请关闭。",
                                     "Multi-connection: about 20–45 Mbps when off, 150–190 Mbps when on (about 200 Mbps at 40 connections); single-connection throughput is unchanged. The cost is 10–20 ms jitter and CPU use, and some cards may see link drops; AirDrop restarts for a few seconds after enabling. Intended for AX200; turn it off if anything misbehaves."),
         ["set.stationWifi6"] = ("实验性 Wi-Fi 6 上网（默认关闭）", "Experimental Wi-Fi 6 internet (off by default)"),
-        ["set.stationWifi6.short"] = ("仅 Intel 网卡（9560 除外）：nekodrop 自己连的 Wi-Fi 遇到 Wi-Fi 6 路由器时用 Wi-Fi 6（802.11ax）连接，不支持的路由器照旧用 Wi-Fi 5。开启后 AirDrop 会重启数秒；连不上或断流请关闭。",
-                                   "Intel cards only (not 9560): nekodrop's own Wi-Fi joins a Wi-Fi 6 router with Wi-Fi 6 (802.11ax); other routers are joined with Wi-Fi 5 as before. AirDrop restarts for a few seconds; turn it off if the network won't connect or drops."),
+        ["set.stationWifi6.short"] = ("仅 Intel 网卡（9560 除外）：Drop 自己连的 Wi-Fi 遇到 Wi-Fi 6 路由器时用 Wi-Fi 6（802.11ax）连接，不支持的路由器照旧用 Wi-Fi 5。开启后 AirDrop 会重启数秒；连不上或断流请关闭。",
+                                   "Intel cards only (not 9560): Drop's own Wi-Fi joins a Wi-Fi 6 router with Wi-Fi 6 (802.11ax); other routers are joined with Wi-Fi 5 as before. AirDrop restarts for a few seconds; turn it off if the network won't connect or drops."),
         ["set.fastUnlock.short"] = ("网卡不接受国家码时更早扫描，尽快解锁 5 GHz 信道。", "Scans sooner, so a card that refuses the country can use 5 GHz earlier."),
         ["set.diagnostics"] = ("日志与故障排查", "Logs and troubleshooting"),
         ["set.checkNow"] = ("立即检查更新", "Check now"),
@@ -538,7 +538,7 @@ public static class L
         ["wifi.savedCount"] = ("已保存的网络（{0}）", "Saved networks ({0})"),
         ["wifi.notConcurrent"] = ("当前由 Windows 管理 Wi-Fi", "Windows runs Wi-Fi in this mode"),
         ["wifi.notConcurrentHint"] = ("只有在「同时上网和 AirDrop」模式下，才需要在这里连接 Wi-Fi。", "You join Wi-Fi here only in the Wi-Fi and AirDrop together mode."),
-        ["wifi.cardNoConcurrent"] = ("这张网卡不能一边连 Wi-Fi 一边用 AirDrop，所以实际按「按需」运行：平时由 Windows 联网，传输时网卡暂时交给 AirDrop。请用 Windows 自带的 Wi-Fi 连接。", "This card cannot stay on Wi-Fi while AirDrop runs, so nekodrop uses it on demand: Windows keeps Wi-Fi, and AirDrop borrows the card for transfers. Join Wi-Fi in Windows as usual."),
+        ["wifi.cardNoConcurrent"] = ("这张网卡不能一边连 Wi-Fi 一边用 AirDrop，所以实际按「按需」运行：平时由 Windows 联网，传输时网卡暂时交给 AirDrop。请用 Windows 自带的 Wi-Fi 连接。", "This card cannot stay on Wi-Fi while AirDrop runs, so Drop uses it on demand: Windows keeps Wi-Fi, and AirDrop borrows the card for transfers. Join Wi-Fi in Windows as usual."),
         ["wifi.switchMode"] = ("切换为「同时上网和 AirDrop」", "Switch to Wi-Fi and AirDrop together"),
         ["wifi.openLogin"] = ("打开登录页", "Open sign-in page"),
         ["wifi.disconnect"] = ("断开连接", "Disconnect"),
@@ -560,12 +560,12 @@ public static class L
         ["main.change"] = ("更改…", "Change…"),
         ["main.settings"] = ("设置", "Settings"),
         ["main.report"] = ("诊断报告", "Diagnostic report"),
-        ["report.missing"] = ("找不到诊断脚本 report.ps1，请重新安装 nekodrop。", "report.ps1 is missing; reinstall nekodrop."),
+        ["report.missing"] = ("找不到诊断脚本 report.ps1，请重新安装 Drop。", "report.ps1 is missing; reinstall Drop."),
         ["pick.files"] = ("选择要发送的文件", "Choose files to send"),
         ["pick.folder"] = ("选择接收文件的保存位置", "Choose where received files are saved"),
 
         // Send window
-        ["send.title"] = ("用 NekoDrop 发送", "Send with NekoDrop"),
+        ["send.title"] = ("用 Drop 发送", "Send with Drop"),
         ["send.choose"] = ("选择要发送到的设备", "Choose who to send to"),
         ["send.none"] = ("正在查找附近的设备…\n请确认手机已解锁，并打开了隔空投送或对应的互传功能（如小米互传、Quick Share、LocalSend）。",
                          "Looking for nearby devices…\nMake sure the phone is unlocked and AirDrop or its sharing feature (such as Xiaomi Share, Quick Share or LocalSend) is on."),
@@ -579,7 +579,7 @@ public static class L
         ["drop.tooManyBody"] = ("请分批拖入，或先把附件保存到磁盘再发送。", "Drop the attachments in smaller batches or save them to disk first."),
 
         // Wi-Fi window
-        ["wifi.title"] = ("Wi-Fi（nekodrop）", "Wi-Fi (nekodrop)"),
+        ["wifi.title"] = ("Wi-Fi（Drop）", "Wi-Fi (Drop)"),
         ["wifi.tray"] = ("Wi-Fi…", "Wi-Fi…"),
         ["wifi.refresh"] = ("刷新", "Refresh"),
         ["wifi.nearby"] = ("附近的网络", "Networks nearby"),
@@ -594,13 +594,13 @@ public static class L
         ["wifi.forget"] = ("忘记", "Forget"),
         ["wifi.auto"] = ("自动连接", "Auto"),
         ["wifi.autoConnect"] = ("自动连接", "Connect automatically"),
-        ["wifi.note"] = ("nekodrop 接管网卡时，Windows 的 Wi-Fi 列表不可用，在这里管理 Wi-Fi；上网走名为 nekodrop 的网卡。",
-                         "While nekodrop drives the card, Windows' Wi-Fi list is unavailable: manage Wi-Fi here. Traffic goes through the adapter named nekodrop."),
+        ["wifi.note"] = ("Drop 接管网卡时，Windows 的 Wi-Fi 列表不可用，在这里管理 Wi-Fi；上网走名为 nekodrop 的网卡。",
+                         "While Drop drives the card, Windows' Wi-Fi list is unavailable: manage Wi-Fi here. Traffic goes through the adapter named nekodrop."),
         ["wifi.connectedTo"] = ("已连接到 {0}", "Connected to {0}"),
         ["wifi.connectingTo"] = ("正在连接 {0}", "Connecting to {0}"),
         ["wifi.notConnected"] = ("未连接", "Not connected"),
         ["wifi.pick"] = ("从下面选择一个网络。", "Pick a network below."),
-        ["wifi.radioOff"] = ("nekodrop 的无线电未开启。", "nekodrop's radio is not on."),
+        ["wifi.radioOff"] = ("Drop 的无线电未开启。", "Drop's radio is not on."),
         ["wifi.gettingAddress"] = ("正在获取 IP 地址…", "Getting an address…"),
         ["wifi.address"] = ("IP {0} · 网关 {1}", "IP {0} · gateway {1}"),
         ["wifi.scanning"] = ("正在扫描…", "Scanning…"),
@@ -611,12 +611,12 @@ public static class L
         ["wifi.portal.openFailed"] = ("登录页未能打开。请将下方网址复制到浏览器中。", "The sign-in page could not open. Copy this address into your browser."),
 
         // Settings
-        ["set.title"] = ("nekodrop 设置", "nekodrop settings"),
+        ["set.title"] = ("Drop 设置", "Drop settings"),
         ["set.heading"] = ("设置", "Settings"),
-        ["mode.concurrent.hint"] = ("nekodrop 自己连接你当前的 Wi-Fi，同时保持 AirDrop 可用。支持 WPA2 个人版和开放网络；WPA3、企业网会自动改用“按需”。",
-                                    "nekodrop joins your current Wi-Fi itself and keeps AirDrop available. Works with WPA2-Personal and open networks; WPA3 and enterprise networks fall back to on demand."),
-        ["mode.ondemand.hint"] = ("平时由 Windows 自己的 Wi-Fi 驱动正常上网；附近的 iPhone 打开 AirDrop、你发送文件或打开 nekodrop 主窗口时才接管网卡，空闲一段时间后交还，接管期间会短暂断网。",
-                                  "Windows' own Wi-Fi driver runs Wi-Fi as usual; nekodrop takes the card when an iPhone nearby opens AirDrop, you send something or open the nekodrop window, and gives it back after a while idle. Wi-Fi drops while nekodrop has the card."),
+        ["mode.concurrent.hint"] = ("Drop 自己连接你当前的 Wi-Fi，同时保持 AirDrop 可用。支持 WPA2 个人版和开放网络；WPA3、企业网会自动改用“按需”。",
+                                    "Drop joins your current Wi-Fi itself and keeps AirDrop available. Works with WPA2-Personal and open networks; WPA3 and enterprise networks fall back to on demand."),
+        ["mode.ondemand.hint"] = ("平时由 Windows 自己的 Wi-Fi 驱动正常上网；附近的 iPhone 打开 AirDrop、你发送文件或打开 Drop 主窗口时才接管网卡，空闲一段时间后交还，接管期间会短暂断网。",
+                                  "Windows' own Wi-Fi driver runs Wi-Fi as usual; Drop takes the card when an iPhone nearby opens AirDrop, you send something or open the Drop window, and gives it back after a while idle. Wi-Fi drops while Drop has the card."),
         ["set.trusted"] = ("总是接受的设备", "Always accept from"),
         ["set.trustedHint"] = ("这些设备发来的文件不再询问。设备只按它自报的名称和型号识别。",
                                "Files from these devices are accepted without asking. A device is known only by the name and model it gives."),
@@ -640,8 +640,8 @@ public static class L
         ["set.pinChannel.auto"] = ("自动（跟随对端）", "Automatic (follow peers)"),
         ["set.pinChannel.short"] = ("默认自动。当对端需要不同信道时（例如 Mac 的 AWDL 停在 6、iPhone 一直在 149），固定成 Mac 所在的信道才能看见它。", "Automatic by default. When peers need different channels (a Mac whose AWDL sits on 6 while an iPhone keeps naming 149), pinning to the Mac channel is what makes it visible."),
         ["set.coexPlan"] = ("Wi-Fi 和 AirDrop 不在同一信道时按苹果的方式分时", "Apple-style time sharing when Wi-Fi and AirDrop use different channels"),
-        ["set.coexPlan.hint"] = ("只在 nekodrop 连着 5 GHz Wi-Fi、而且和 AirDrop 不在同一个信道时起作用。照 macOS 的做法，把路由器写进 AirDrop 的 16 个时隙里（平时 4 个，传输时 1–6 个，按路由器流量决定），这些时隙里电脑不发 AirDrop 帧，让 iPhone 知道电脑什么时候在路由器那边。移植自 ForbiddenItlwm PR #30。一台 AX211 上，Wi-Fi 在 56、AirDrop 在 149 时，不开它电脑一个 AirDrop 帧都收不到，开了就正常；一台 AX200 上传输速度时快时慢。传输变差请关掉。切换时 AirDrop 会重启几秒。",
-                                 "Only when nekodrop is on 5 GHz Wi-Fi on another channel than AirDrop. As macOS does, the router goes into some of AirDrop's 16 schedule entries (4 when idle, 1 to 6 while transferring, by the router's traffic), and the PC sends no AirDrop frames in them, so the iPhone knows when the PC is with the router. Ported from ForbiddenItlwm PR #30. On one AX211 with Wi-Fi on 56 and AirDrop on 149, the PC heard no AirDrop frame at all without it and worked with it; on one AX200 speeds went both up and down. Turn it off if transfers get worse. AirDrop restarts for a few seconds when this changes."),
+        ["set.coexPlan.hint"] = ("只在 Drop 连着 5 GHz Wi-Fi、而且和 AirDrop 不在同一个信道时起作用。照 macOS 的做法，把路由器写进 AirDrop 的 16 个时隙里（平时 4 个，传输时 1–6 个，按路由器流量决定），这些时隙里电脑不发 AirDrop 帧，让 iPhone 知道电脑什么时候在路由器那边。移植自 ForbiddenItlwm PR #30。一台 AX211 上，Wi-Fi 在 56、AirDrop 在 149 时，不开它电脑一个 AirDrop 帧都收不到，开了就正常；一台 AX200 上传输速度时快时慢。传输变差请关掉。切换时 AirDrop 会重启几秒。",
+                                 "Only when Drop is on 5 GHz Wi-Fi on another channel than AirDrop. As macOS does, the router goes into some of AirDrop's 16 schedule entries (4 when idle, 1 to 6 while transferring, by the router's traffic), and the PC sends no AirDrop frames in them, so the iPhone knows when the PC is with the router. Ported from ForbiddenItlwm PR #30. On one AX211 with Wi-Fi on 56 and AirDrop on 149, the PC heard no AirDrop frame at all without it and worked with it; on one AX200 speeds went both up and down. Turn it off if transfers get worse. AirDrop restarts for a few seconds when this changes."),
         ["set.fastUnlock"] = ("更快解锁被动 5 GHz 信道", "Faster unlock of a passive 5 GHz channel"),
         ["set.fastUnlock.hint"] = ("网卡不接受国家码时，5 GHz AirDrop 信道开头是被动的，听到 iPhone 或附近路由器之前电脑一帧都不发，iPhone 也就看不到这台电脑。打开后会更早、更频繁（1.5、12、30 秒）地只扫 11 个常用信道，让网卡按自己的规则从附近路由器学到国家码。不会在被动信道上强行发射。还在测试；切换时 AirDrop 会重启几秒。",
                                    "Where the card refuses the country, the 5 GHz AirDrop channel starts passive: the PC sends nothing until it hears an iPhone or a nearby router, so iPhones cannot see it. This scans sooner and more often (at 1.5, 12 and 30 s), only the 11 common channels, so the card learns the country from nearby routers by its own rules. It never transmits on a passive channel. Still being tested. AirDrop restarts for a few seconds when this changes."),
@@ -652,7 +652,7 @@ public static class L
         ["set.updateLaunch"] = ("更新完成后启动", "After an update"),
         ["set.updateLaunch.window"] = ("主面板", "Main panel"),
         ["set.updateLaunch.tray"] = ("托盘", "Tray"),
-        ["set.updateLaunchHint"] = ("安装成功后打开 nekodrop 主面板，或只启动到托盘。", "Open nekodrop's main panel after a successful update, or start it in the tray only."),
+        ["set.updateLaunchHint"] = ("安装成功后打开 Drop 主面板，或只启动到托盘。", "Open Drop's main panel after a successful update, or start it in the tray only."),
         ["set.updates.hint"] = ("只提示，不会自行安装。安装前会核对 GitHub 公布的 SHA-256。", "Only tells you; never installs on its own. The download is checked against the SHA-256 GitHub publishes."),
         ["set.updateSource"] = ("更新下载源", "Update download source"),
         ["set.updateSourceHint"] = ("自动先试 GitHub，失败再依次试镜像源 1、镜像源 2；镜像只传输安装包，SHA-256 仍以 GitHub 公布为准。",
@@ -660,9 +660,9 @@ public static class L
         ["set.updateSource.auto"] = ("自动", "Automatic"),
         ["set.updateSource.github"] = ("官方源", "GitHub"),
         ["set.updateSource.mirror"] = ("镜像源 {0}", "Mirror {0}"),
-        ["update.title"] = ("nekodrop {0} 可用", "nekodrop {0} is available"),
-        ["update.body"] = ("点「更新」下载并安装，nekodrop 会重启一会儿。", "Choose Update to download and install it; nekodrop restarts for a moment."),
-        ["update.bodyPreview"] = ("预览版。点「更新」下载并安装，nekodrop 会重启一会儿。", "A preview release. Choose Update to download and install it; nekodrop restarts for a moment."),
+        ["update.title"] = ("Drop {0} 可用", "Drop {0} is available"),
+        ["update.body"] = ("点「更新」下载并安装，Drop 会重启一会儿。", "Choose Update to download and install it; Drop restarts for a moment."),
+        ["update.bodyPreview"] = ("预览版。点「更新」下载并安装，Drop 会重启一会儿。", "A preview release. Choose Update to download and install it; Drop restarts for a moment."),
         ["update.now"] = ("更新", "Update"),
         ["update.later"] = ("以后", "Later"),
         ["update.checking"] = ("正在检查更新…", "Checking for updates…"),
@@ -710,7 +710,7 @@ public static class L
         ["relay.needAirDrop"] = ("{0} 需要电脑处于「允许接收」", "{0} needs receiving turned on"),
         ["relay.noTargetTitle"] = ("没找到 {0}", "{0} was not found"),
         ["set.keepMac"] = ("同时连 Wi-Fi 时沿用电脑原来的 MAC 地址", "Keep this PC's MAC address in Concurrent mode"),
-        ["set.keepMac.short"] = ("路由器看到的还是这台电脑原来的网卡地址，DHCP 固定 IP、MAC 过滤、设备名等设置照常生效。关闭后改用 nekodrop 虚拟网卡自己的地址。", "The router keeps seeing this PC's own Wi-Fi address, so DHCP reservations, MAC filters and device names still apply. Off: the nekodrop adapter's own address."),
+        ["set.keepMac.short"] = ("路由器看到的还是这台电脑原来的网卡地址，DHCP 固定 IP、MAC 过滤、设备名等设置照常生效。关闭后改用 Drop 虚拟网卡自己的地址。", "The router keeps seeing this PC's own Wi-Fi address, so DHCP reservations, MAC filters and device names still apply. Off: the Drop adapter's own address."),
         ["set.quickRelease"] = ("按需模式传完文件后立即归还网卡", "Release Wi-Fi card right after transfer (On demand)"),
         ["set.quickRelease.short"] = ("仅对按需模式生效：收发完成后约 5 秒即归还网卡给 Windows（并在 15 秒内忽略旁边设备的被动蓝牙唤醒），不用等默认 90 秒空闲超时。", "On-demand mode only: returns the card to Windows ~5 s after a transfer finishes (ignoring passive BLE wake-ups for 15 s) instead of waiting the default 90 s idle timeout."),
         ["set.idleTimeout"] = ("按需模式空闲超时时长", "On-demand idle timeout"),
@@ -738,7 +738,7 @@ public static class L
         ["mx.tag"] = ("小米互传", "Xiaomi Share"),
         ["mx.on"] = ("启用小米澎湃 OS 互传", "Enable Xiaomi HyperOS Share"),
         ["mx.onHint"] = ("电脑 ↔ 手机：首次用小米账号扫码登录后，同一局域网内可直接发现并双向收发，无需每次扫码、ADB 或小米电脑管家。手机 → 电脑请在文件管理中长按文件 → 发送 → 我的笔记本。手机需解锁并打开小米互传。",
-                         "PC ↔ phone: after a one-time Xiaomi account QR sign-in, NekoDrop discovers and transfers in both directions on the same LAN without a QR per transfer, ADB or Xiaomi PC Manager. For phone → PC, long-press the file in the phone's file manager → Send → My laptop. Keep the phone unlocked with Xiaomi Share enabled."),
+                         "PC ↔ phone: after a one-time Xiaomi account QR sign-in, Drop discovers and transfers in both directions on the same LAN without a QR per transfer, ADB or Xiaomi PC Manager. For phone → PC, long-press the file in the phone's file manager → Send → My laptop. Keep the phone unlocked with Xiaomi Share enabled."),
         ["mx.mode"] = ("互传模式", "Xiaomi Share mode"),
         ["mx.mode.account"] = ("同账号", "Same Xiaomi account"),
         ["mx.mode.everyone"] = ("所有人（免登录）", "Everyone (no sign-in)"),
@@ -758,8 +758,8 @@ public static class L
         ["mx.networkKeyHint"] = ("仅用于生成二维码，不会保存或写入日志。留空时，手机需已连接同一网络。",
                                 "Used only to build the QR code; it is not saved or logged. Leave it empty when the phone is already on the same network."),
         ["mx.endpoint"] = ("本机接收地址：{0}:{1}", "This PC's receiver: {0}:{1}"),
-        ["mx.keepOn"] = ("保持此窗口和 nekodrop 运行；关闭窗口后，需重新打开二维码才能再次配对。",
-                         "Keep this window and nekodrop open. Reopen the QR code after closing this window to pair again."),
+        ["mx.keepOn"] = ("保持此窗口和 Drop 运行；关闭窗口后，需重新打开二维码才能再次配对。",
+                         "Keep this window and Drop open. Reopen the QR code after closing this window to pair again."),
         ["mx.refresh"] = ("刷新二维码", "Refresh QR code"),
         ["mx.qrReady"] = ("二维码已就绪", "QR code ready"),
         ["mx.fillSsid"] = ("请填写手机当前连接的 Wi-Fi 名称", "Enter the phone's current Wi-Fi name"),
@@ -800,7 +800,7 @@ public static class L
         ["acct.xiaomiOut"] = ("未登录。小米互传第一次发送时会要求扫码登录，也可以在这里先登录。", "Not signed in. Xiaomi Share asks you to scan a code the first time it sends, or sign in here first."),
         ["set.tab.plugins"] = ("插件", "Plugins"),
         ["store.title"] = ("插件商店", "Plugin store"),
-        ["store.hint"] = ("AirDrop 是核心，始终安装。其他部分可以随时加装或卸掉，改动需要管理员权限，完成后 nekodrop 会自动重启。", "AirDrop is the core and always installed. Add or remove anything else at any time; changes need administrator rights and nekodrop restarts afterwards."),
+        ["store.hint"] = ("AirDrop 是核心，始终安装。其他部分可以随时加装或卸掉，改动需要管理员权限，完成后 Drop 会自动重启。", "AirDrop is the core and always installed. Add or remove anything else at any time; changes need administrator rights and Drop restarts afterwards."),
         ["store.fromFile"] = ("从文件安装…", "Install from file…"),
         ["store.apply"] = ("应用更改", "Apply changes"),
         ["store.discard"] = ("放弃", "Discard"),
@@ -833,16 +833,16 @@ public static class L
         ["store.needView"] = ("至少要保留一种设备视图。", "Keep at least one device view."),
         ["store.enable"] = ("启用", "Enabled"),
         ["store.uninstall"] = ("卸载", "Uninstall"),
-        ["store.uninstallAsk"] = ("卸载 {0}？它的文件、设置、数据和防火墙规则都会删除，收到的文件会保留。nekodrop 会重启。", "Uninstall {0}? Its files, settings, data and firewall rules are deleted; files you received stay. nekodrop restarts."),
+        ["store.uninstallAsk"] = ("卸载 {0}？它的文件、设置、数据和防火墙规则都会删除，收到的文件会保留。Drop 会重启。", "Uninstall {0}? Its files, settings, data and firewall rules are deleted; files you received stay. Drop restarts."),
         ["store.broken"] = ("无法加载：{0}", "Cannot load: {0}"),
         ["store.pending"] = ("待安装 {0} 项，待卸载 {1} 项。", "{0} to add, {1} to remove."),
         ["store.downloading"] = ("正在下载 {0}…", "Downloading {0}…"),
         ["store.downloadingPct"] = ("正在下载 {0}… {1}%", "Downloading {0}… {1}%"),
         ["store.downloadFailed"] = ("下载失败或文件校验不通过，什么都没有改动。", "The download failed or did not match this version; nothing was changed."),
         ["store.applying"] = ("正在应用，请在弹出的窗口中允许…", "Applying; allow it in the prompt…"),
-        ["store.fileFilter"] = ("nekodrop 插件", "nekodrop plugin"),
+        ["store.fileFilter"] = ("Drop 插件", "Drop plugin"),
         ["store.tooLarge"] = ("文件太大。", "The file is too large."),
-        ["store.badFile"] = ("这不是有效的 nekodrop 插件：{0}", "This is not a valid nekodrop plugin: {0}"),
+        ["store.badFile"] = ("这不是有效的 Drop 插件：{0}", "This is not a valid Drop plugin: {0}"),
         ["store.detail.version"] = ("版本：{0}", "Version: {0}"),
         ["store.detail.publisher"] = ("发布者：{0}", "Publisher: {0}"),
         ["store.detail.program"] = ("运行：{0}", "Runs: {0}"),
@@ -850,7 +850,7 @@ public static class L
         ["store.detail.permissions"] = ("申请的权限：{0}", "Asks for: {0}"),
         ["store.unknown"] = ("未知", "unknown"),
         ["store.installAsk"] = ("安装 {0}？", "Install {0}?"),
-        ["store.unverified"] = ("这是未经 nekodrop 验证的第三方插件，会以你的身份运行并访问本地网络。只安装你信任的来源。", "This third-party plugin is not checked by nekodrop; it runs as you and uses your local network. Install it only from a source you trust."),
+        ["store.unverified"] = ("这是未经 Drop 验证的第三方插件，会以你的身份运行并访问本地网络。只安装你信任的来源。", "This third-party plugin is not checked by Drop; it runs as you and uses your local network. Install it only from a source you trust."),
         ["store.install"] = ("安装", "Install"),
         ["store.failed"] = ("没有完成。", "It did not finish."),
         ["store.failedWhy"] = ("没有完成：{0}", "It did not finish: {0}"),
@@ -868,7 +868,7 @@ public static class L
         ["store.updatesFound"] = ("有 {0} 个模块可以更新。", "Updates available: {0}."),
         ["store.updateAll"] = ("全部更新（{0}）", "Update all ({0})"),
         ["store.updateNow"] = ("更新", "Update"),
-        ["store.updateAsk"] = ("更新这 {0} 个模块？设置和数据会保留，nekodrop 会重启。", "Update modules ({0})? Their settings and data are kept and nekodrop restarts."),
+        ["store.updateAsk"] = ("更新这 {0} 个模块？设置和数据会保留，Drop 会重启。", "Update modules ({0})? Their settings and data are kept and Drop restarts."),
         ["store.updateOneAsk"] = ("把 {0} 从 {1} 更新到 {2}？", "Update {0} from {1} to {2}?"),
         ["store.sameAsk"] = ("{0} {1} 已经安装，要重新安装吗？", "{0} {1} is already installed. Install it again?"),
         ["store.reinstall"] = ("重新安装", "Install again"),
@@ -894,7 +894,7 @@ public static class L
         ["store.source.add"] = ("添加", "Add"),
         ["store.source.remove"] = ("移除", "Remove"),
         ["store.source.bad"] = ("请填 owner/repo 或 GitHub 仓库地址。", "Enter owner/repo or a GitHub repository link."),
-        ["store.source.ask"] = ("添加来源 {0}？这个来源的模块不经 nekodrop 审核。", "Add the source {0}? Its modules are not reviewed by nekodrop."),
+        ["store.source.ask"] = ("添加来源 {0}？这个来源的模块不经 Drop 审核。", "Add the source {0}? Its modules are not reviewed by Drop."),
         ["store.submit"] = ("上传到商店…", "Submit to the store…"),
         ["store.submitFilter"] = ("模块（plugin.json 或 .nekoplugin）", "Module (plugin.json or .nekoplugin)"),
         ["store.submit.title"] = ("上传到商店", "Submit to the store"),
@@ -902,8 +902,8 @@ public static class L
         ["store.submit.go"] = ("打开提交页面", "Open the submission page"),
         ["store.submit.next"] = ("把文件 {0} 拖进打开的 GitHub 页面，然后提交。", "Drag {0} into the GitHub page that opened, then submit."),
         ["store.submit.needApi"] = ("商店只收 api {0} 的模块：请在 plugin.json 里写上 \"api\": {0} 和它需要的权限。", "The store takes api {0} modules only: add \"api\": {0} and the permissions it needs to plugin.json."),
-        ["store.needsVersion"] = ("需要 nekodrop {0} 或更新版本", "Needs nekodrop {0} or later"),
-        ["store.reviewedNote"] = ("这个模块经过 nekodrop 维护者审核。", "This module was reviewed by the nekodrop maintainer."),
+        ["store.needsVersion"] = ("需要 Drop {0} 或更新版本", "Needs Drop {0} or later"),
+        ["store.reviewedNote"] = ("这个模块经过 Drop 维护者审核。", "This module was reviewed by the Drop maintainer."),
         ["store.detail.api1"] = ("旧格式模块：可以收发文件，不能使用其他接口。", "Older-format module: sends and receives files, no other access."),
         ["perm.lan"] = ("在本地网络开放端口", "open ports on the local network"),
         ["perm.send-files"] = ("显示设备并接收你发出的文件", "show devices and take files you send"),
@@ -935,7 +935,7 @@ public static class L
         ["store.item.view.grid"] = ("网格视图", "Grid view"),
         ["store.item.view.grid.hint"] = ("大图标排列。装了两种以上视图时，面板上可以切换。", "Large tiles. With two or more views the panel can switch between them."),
         ["store.item.themes"] = ("主题管理器", "Theme manager"),
-        ["store.item.themes.hint"] = ("强调色、内置主题和导入自定义主题。不装时跟随 Windows 的颜色。", "Accent colours, built-in themes and custom ones. Without it nekodrop follows Windows' colours."),
+        ["store.item.themes.hint"] = ("强调色、内置主题和导入自定义主题。不装时跟随 Windows 的颜色。", "Accent colours, built-in themes and custom ones. Without it Drop follows Windows' colours."),
         ["store.item.dragfloat"] = ("拖拽悬浮窗", "Drag float window"),
         ["store.item.dragfloat.hint"] = ("拖动文件时在屏幕边缘出现，直接拖上去发送。", "Appears at the screen edge while you drag files; drop on it to send."),
         ["store.item.finder"] = ("访达风格窗口", "Finder-style window"),
@@ -959,11 +959,11 @@ public static class L
         ["store.item.relay"] = ("协议间转发", "Relay between protocols"),
         ["store.item.relay.hint"] = ("把一种协议收到的文件转给另一种协议的设备。", "Pass files received over one protocol on to a device on another."),
         ["store.item.clash"] = ("Clash TUN 联动", "Clash TUN switching"),
-        ["store.item.clash.hint"] = ("TUN 模式下让 Clash 自动跟随 nekodrop 的 Wi-Fi 出站。", "In TUN mode, Clash follows nekodrop's Wi-Fi for outbound traffic."),
+        ["store.item.clash.hint"] = ("TUN 模式下让 Clash 自动跟随 Drop 的 Wi-Fi 出站。", "In TUN mode, Clash follows Drop's Wi-Fi for outbound traffic."),
         ["clash.autoTitle"] = ("已打开 Clash TUN 联动", "Clash TUN switching is on"),
-        ["clash.autoBody"] = ("检测到 Clash 的 TUN 网卡，代理会自动跟随 nekodrop 的 Wi-Fi。不需要的话，可在「设置 → 插件」移除。", "Found a Clash TUN adapter, so the proxy now follows nekodrop's Wi-Fi. You can remove this in Settings → Plugins."),
-        ["mx.lyra.ready"] = ("已登录小米账号。NekoDrop 会直接发现同一局域网内的澎湃 OS 设备并发送，无需二维码，也无需小米电脑管家。",
-                             "Xiaomi account is signed in. NekoDrop can discover HyperOS phones on the LAN and send files directly, without a QR code or Xiaomi PC Manager."),
+        ["clash.autoBody"] = ("检测到 Clash 的 TUN 网卡，代理会自动跟随 Drop 的 Wi-Fi。不需要的话，可在「设置 → 插件」移除。", "Found a Clash TUN adapter, so the proxy now follows Drop's Wi-Fi. You can remove this in Settings → Plugins."),
+        ["mx.lyra.ready"] = ("已登录小米账号。Drop 会直接发现同一局域网内的澎湃 OS 设备并发送，无需二维码，也无需小米电脑管家。",
+                             "Xiaomi account is signed in. Drop can discover HyperOS phones on the LAN and send files directly, without a QR code or Xiaomi PC Manager."),
         ["mx.lyra.loginHint"] = ("首次发送会显示小米账号二维码。扫码一次后，后续发现、连接和发送都不再需要二维码。",
                                  "The first send asks you to scan a Xiaomi account QR code once. Later discovery, connection and sending need no QR code."),
         ["mx.lyra.discovering"] = ("正在通过局域网发现小米设备…", "Discovering Xiaomi devices on the LAN…"),
@@ -984,7 +984,7 @@ public static class L
         ["tray.mtaRelaySub"] = ("苹果 ⇄ 安卓自动转发", "Auto-relay Apple ⇄ Android"),
         ["mta.tag"] = ("OPPO 互传", "OPPO Share"),
         ["mta.v1Only"] = ("暂不支持", "Not supported yet"),
-        ["mta.err.v1"] = ("这台手机用的是互传联盟协议（v1），nekodrop 暂时不能和它互传。可以在手机上装 LocalSend，再打开 nekodrop 的 LocalSend 互传。", "This phone uses the Mutual Transmission Alliance protocol (v1), which nekodrop does not support yet. Install LocalSend on the phone and turn on LocalSend in nekodrop instead."),
+        ["mta.err.v1"] = ("这台手机用的是互传联盟协议（v1），Drop 暂时不能和它互传。可以在手机上装 LocalSend，再打开 Drop 的 LocalSend 互传。", "This phone uses the Mutual Transmission Alliance protocol (v1), which Drop does not support yet. Install LocalSend on the phone and turn on LocalSend in Drop instead."),
         ["mta.shortName"] = ("电脑名「{0}」少于 8 个字符，OPPO / 一加 / 真我手机会搜不到这台电脑。请在 Windows 设置里把电脑名改成 8 个字符以上，然后重启。", "The computer name “{0}” has fewer than 8 characters, so OPPO / OnePlus / realme phones cannot find this PC. Rename the PC in Windows Settings to 8 or more characters, then restart."),
         ["mta.on"] = ("启用 OPPO 互传（同局域网）", "Enable OPPO Share (same network)"),
         ["mta.onHint"] = ("纯用户态蓝牙发现 + 局域网直传，无需额外驱动。支持 OPPO / 一加 / 真我手机双向互传；请确保手机与电脑处于同一 Wi-Fi 局域网。",
@@ -1002,8 +1002,8 @@ public static class L
         ["mta.diagScanning"] = ("正在扫描附近互传广播（约 8 秒）…", "Scanning nearby share broadcasts (~8 s)…"),
         ["mta.diagSaved"] = ("已导出诊断报告：{0}", "Saved diagnostic report: {0}"),
         ["mta.howTitle"] = ("使用说明与兼容范围", "How it works & compatibility"),
-        ["mta.howBody"] = ("• 接收：打开本开关并保持电脑蓝牙开启后，一加 / OPPO / 真我手机在系统分享页即可直接看到这台电脑（显示 Windows 电脑名）。\n• 发送：打开手机的“互传 / O+互联”后，在 nekodrop 雷达或列表中点击手机即可发送。\n• 并发加速：与 nekodrop 并发 Wi-Fi（数据面加速）兼容，可同时保持 AirDrop 与 OPPO 互传在线。",
-                           "• Receive: with this switch and Windows Bluetooth on, OPPO / OnePlus / realme phones see this PC directly in the system share sheet (under your Windows computer name).\n• Send: turn on Share / O+ Connect on the phone, then click it in nekodrop's radar or list.\n• Acceleration: works alongside nekodrop concurrent Wi-Fi (data-plane acceleration), keeping AirDrop and OPPO Share online together."),
+        ["mta.howBody"] = ("• 接收：打开本开关并保持电脑蓝牙开启后，一加 / OPPO / 真我手机在系统分享页即可直接看到这台电脑（显示 Windows 电脑名）。\n• 发送：打开手机的“互传 / O+互联”后，在 Drop 雷达或列表中点击手机即可发送。\n• 并发加速：与 Drop 并发 Wi-Fi（数据面加速）兼容，可同时保持 AirDrop 与 OPPO 互传在线。",
+                           "• Receive: with this switch and Windows Bluetooth on, OPPO / OnePlus / realme phones see this PC directly in the system share sheet (under your Windows computer name).\n• Send: turn on Share / O+ Connect on the phone, then click it in Drop's radar or list.\n• Acceleration: works alongside Drop concurrent Wi-Fi (data-plane acceleration), keeping AirDrop and OPPO Share online together."),
         ["mta.err.noLan"] = ("未找到可用的局域网 IPv4 地址。如果 AirDrop 正在占用网卡，请先选「暂停 AirDrop」，等 Wi-Fi 重新连上", "No usable LAN IPv4 address. If AirDrop is using the Wi-Fi card, choose “Pause AirDrop” and wait for Wi-Fi to reconnect"),
         ["mta.err.bleConnect"] = ("无法通过蓝牙连接对方手机", "Could not connect to the phone over Bluetooth"),
         ["mta.err.gattMissing"] = ("对方未开启互传接收服务", "Share receive service was not found on the phone"),

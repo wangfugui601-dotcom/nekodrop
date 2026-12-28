@@ -277,7 +277,7 @@ impl Desktop {
             }
             "import_theme_dialog" => {
                 let Some(f) = rfd::AsyncFileDialog::new()
-                    .add_filter("NekoDrop", &["nekotheme", "json"])
+                    .add_filter("Drop", &["nekotheme", "json"])
                     .pick_file()
                     .await
                 else {
@@ -321,7 +321,7 @@ impl Desktop {
                     .and_then(|t| t["_source"].as_str())
                     .ok_or_else(|| L::t("theme.err.notFound"))?;
                 let Some(to) = rfd::AsyncFileDialog::new()
-                    .add_filter("NekoDrop", &["nekotheme"])
+                    .add_filter("Drop", &["nekotheme"])
                     .set_file_name(format!("{accent}.nekotheme"))
                     .save_file()
                     .await

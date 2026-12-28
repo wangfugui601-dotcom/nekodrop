@@ -157,10 +157,7 @@ pub fn register_identity() {
             }
         }
     }
-    if hkcu_get_sz(IDENTITY_KEY, "DisplayName").is_some() {
-        return;
-    }
-    let _ = hkcu_set_sz(IDENTITY_KEY, "DisplayName", "nekodrop");
+    let _ = hkcu_set_sz(IDENTITY_KEY, "DisplayName", "Drop");
 }
 
 pub fn create_shortcut(lnk_path: &Path, target: &Path, args: &str) -> windows::core::Result<()> {

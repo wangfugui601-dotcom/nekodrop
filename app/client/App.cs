@@ -64,7 +64,7 @@ public sealed partial class App : Application
         {
             const string error = "Cannot start the Rust core (nekodrop-cli.exe). Repair the installation and restart nekodrop.";
             EngineLog(error);
-            MessageBox.Show(error, "nekodrop", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(error, "Drop", MessageBoxButton.OK, MessageBoxImage.Error);
             return 1;
         }
         var app = new App(desktop) { ShutdownMode = ShutdownMode.OnExplicitShutdown };

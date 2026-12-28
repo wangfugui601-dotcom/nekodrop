@@ -196,6 +196,12 @@ impl Ui {
             }
             if radar {
                 let (dx, dy) = track.map_or_else(|| node(i, n, r), |t| t.position(r, self.still));
+                // Gentle idle float, each peer out of phase with the next.
+                let dy = if animated && win.is_window_active() {
+                    dy + 2.5 * (TAU * self.start.elapsed().as_secs_f32() / 3.6 + i as f32 * 1.3).sin()
+                } else {
+                    dy
+                };
                 let (caption_dx,label_width)=super::radar::caption_box(dx,dy,w,n,r);
                 let caption_x=56.+caption_dx-dx;
                 let status=super::radar::radar_status(p,label_width,cx);

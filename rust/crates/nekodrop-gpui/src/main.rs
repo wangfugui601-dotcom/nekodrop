@@ -175,34 +175,41 @@ thread_local! {
         std::cell::RefCell::new(std::collections::HashMap::new());
 }
 const PRESS_MS: f32 = 220.;
+/// Press dip-and-recover opacity for control `id`, while it rebounds.
+fn press_opacity(id: usize) -> Option<f32> {
+    PRESSED.with(|m| {
+        m.borrow().get(&id).map(|t| t.elapsed().as_secs_f32() * 1000.)
+    }).filter(|ms| *ms < PRESS_MS)
+        .map(|ms| 0.86 + 0.14 * motion::ease(ms / PRESS_MS))
+}
+/// Start the rebound for control `id` and tick redraws until it settles.
+fn arm_press<T: 'static>(id: usize, c: &mut Context<T>) {
+    if !motion::enabled() { return; }
+    PRESSED.with(|m| {
+        let mut m = m.borrow_mut();
+        m.retain(|_, t| t.elapsed().as_secs_f32() * 1000. < PRESS_MS);
+        m.insert(id, Instant::now());
+    });
+    c.spawn(async move |weak, cx| {
+        for _ in 0..8 {
+            cx.background_executor()
+                .timer(std::time::Duration::from_millis(28))
+                .await;
+            if weak.update(cx, |_, cx| cx.notify()).is_err() { break; }
+        }
+    }).detach();
+    c.notify();
+}
 fn press<T:'static>(
     d:Div,id:usize,cx:&mut Context<T>,
     f:impl Fn(&mut T,&mut Window,&mut Context<T>)+'static,
 )->Stateful<Div>{
-    let rebound = PRESSED.with(|m| {
-        m.borrow().get(&id).map(|t| t.elapsed().as_secs_f32() * 1000.)
-    }).filter(|ms| *ms < PRESS_MS)
-        .map(|ms| 0.86 + 0.14 * motion::ease(ms / PRESS_MS));
-    d.when_some(rebound, |d, opacity| d.opacity(opacity))
+    d.when_some(press_opacity(id), |d, opacity| d.opacity(opacity))
         .id(("control", id))
         .cursor_pointer()
         .active(|s|s.opacity(0.88))
         .on_mouse_down(MouseButton::Left, cx.listener(move |_, _, _, c| {
-            if !motion::enabled() { return; }
-            PRESSED.with(|m| {
-                let mut m = m.borrow_mut();
-                m.retain(|_, t| t.elapsed().as_secs_f32() * 1000. < PRESS_MS);
-                m.insert(id, Instant::now());
-            });
-            c.spawn(async move |weak, cx| {
-                for _ in 0..8 {
-                    cx.background_executor()
-                        .timer(std::time::Duration::from_millis(28))
-                        .await;
-                    if weak.update(cx, |_, cx| cx.notify()).is_err() { break; }
-                }
-            }).detach();
-            c.notify();
+            arm_press(id, c);
         }))
         .on_click(cx.listener(move |s, _, w, c| {
             f(s, w, c);
@@ -838,7 +845,7 @@ fn main() {
             Err(e) => {
                 if !background {
                     rfd::MessageDialog::new()
-                        .set_title("NekoDrop")
+                        .set_title("Drop")
                         .set_description(L::f("err.singleInstance", &[&e]))
                         .show();
                 }

@@ -787,7 +787,7 @@ public partial class SettingsWindow : Window
 
     void ExportAppleIdLog_Click(object sender, RoutedEventArgs e)
     {
-        if (!AppleIdSession.HasLog) { MessageBox.Show(this, L.T("aid.noLog"), "nekodrop", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        if (!AppleIdSession.HasLog) { MessageBox.Show(this, L.T("aid.noLog"), "Drop", MessageBoxButton.OK, MessageBoxImage.Information); return; }
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmm");
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
@@ -803,7 +803,7 @@ public partial class SettingsWindow : Window
             SavedText.Text = "✓ " + L.F("aid.logExported", System.IO.Path.GetFileName(dlg.FileName));
             try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{dlg.FileName}\""); } catch (Exception) { }
         }
-        catch (Exception x) { MessageBox.Show(this, x.Message, "nekodrop", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception x) { MessageBox.Show(this, x.Message, "Drop", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     void ImportMac_Click(object sender, RoutedEventArgs e)
@@ -826,14 +826,14 @@ public partial class SettingsWindow : Window
         }
         catch (Exception x) when (x is System.IO.IOException or UnauthorizedAccessException)
         {
-            MessageBox.Show(this, L.T("aid.contactsImportFailed"), "nekodrop", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, L.T("aid.contactsImportFailed"), "Drop", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
     void SignOut_Click(object sender, RoutedEventArgs e)
     {
-        if (MessageBox.Show(this, L.T("aid.signOutAsk"), "nekodrop", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
-        try { AppleIdSession.SignOut(); } catch (Exception x) { MessageBox.Show(this, x.Message, "nekodrop"); return; }
+        if (MessageBox.Show(this, L.T("aid.signOutAsk"), "Drop", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        try { AppleIdSession.SignOut(); } catch (Exception x) { MessageBox.Show(this, x.Message, "Drop"); return; }
         if (A.Settings.Receive == "contacts") { A.Settings.Receive = "everyone"; A.Settings.Save(); }
         IdentityChanged();
     }
@@ -1321,7 +1321,7 @@ public partial class SettingsWindow : Window
             Width = pcW, Height = 44, CornerRadius = new CornerRadius(8),
             BorderThickness = framed ? (Thickness)FindResource("SkinCardBorder") : new Thickness(1),
             BorderBrush = (Brush)FindResource(framed ? "Frame" : "BorderStrong"), Background = card,
-            Child = new TextBlock { Text = "nekodrop", FontSize = 12, FontWeight = framed ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+            Child = new TextBlock { Text = "Drop", FontSize = 12, FontWeight = framed ? FontWeights.SemiBold : FontWeights.Normal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         };
         Canvas.SetLeft(pc, pcX);
         Canvas.SetTop(pc, midY - 22);
@@ -1419,7 +1419,7 @@ public partial class SettingsWindow : Window
         catch (Exception x)
         {
             MtaDiagStatus.Text = x.Message;
-            MessageBox.Show(this, x.Message, "nekodrop", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, x.Message, "Drop", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {

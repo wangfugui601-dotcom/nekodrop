@@ -96,6 +96,7 @@ fn rail_button(button: Stateful<Div>, i: usize, apps: &apps::Registry, hold: Opt
     let phase = hold.filter(|h| h.owner == target).map(|h| h.phase);
     let source = target.clone();
     let button = button.on_mouse_down(MouseButton::Left, cx.listener(move |s, e: &MouseDownEvent, _, cx| {
+        arm_press(124000 + i, cx);
         s.nav.rail_hold = Some(RailHold {
             owner: source.clone(), start: Instant::now(), origin: e.position, phase: HoldPhase::Waiting,
         });
@@ -829,8 +830,10 @@ impl Ui {
                 let suppress_click = self.nav.rail_hold.as_ref().is_some_and(|h|
                     h.phase != HoldPhase::Waiting && rail_key(i, &self.state.apps).as_ref() == Some(&h.owner));
                 let button = row
+                    .when_some(press_opacity(124000 + i), |d, opacity| d.opacity(opacity))
                     .id(("control", 124000 + i))
                     .cursor_pointer()
+                    .active(|s| s.opacity(0.88))
                     .on_click(cx.listener(move |s, _, w, cx| {
                         if suppress_click { return; }
                         s.navigate(i.checked_sub(1), w, cx);
@@ -1027,8 +1030,10 @@ impl Ui {
                 let suppress_click = self.nav.rail_hold.as_ref().is_some_and(|h|
                     h.phase != HoldPhase::Waiting && rail_key(i, &self.state.apps).as_ref() == Some(&h.owner));
                 let button = row
+                    .when_some(press_opacity(124000 + i), |d, opacity| d.opacity(opacity))
                     .id(("control", 124000 + i))
                     .cursor_pointer()
+                    .active(|s| s.opacity(0.88))
                     .on_click(cx.listener(move |s, _, w, cx| {
                         if suppress_click { return; }
                         s.navigate(i.checked_sub(1), w, cx);

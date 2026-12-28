@@ -683,7 +683,7 @@ impl Ui {
                 ),
             );
             list = list.child(panel(230., mid - 21., 92., 42., 8., CARD));
-            list = list.child(center(276., mid, 88., "nekodrop", 11.5, INK));
+            list = list.child(center(276., mid, 88., "Drop", 11.5, INK));
             for (i, e) in srcs.iter().enumerate() {
                 let by = lane_y(i) - 18.;
                 list = list

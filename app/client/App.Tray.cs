@@ -24,7 +24,7 @@ public sealed partial class App
     {
         _tray = new Forms.NotifyIcon
         {
-            Text = "nekodrop",
+            Text = "Drop",
             Icon = TrayIcon(),
             Visible = true,
         };
@@ -80,7 +80,7 @@ public sealed partial class App
             : (TrayReceiveState.Idle, air == "off" ? "" : NekoDrop.MainWindow.Status(air).Label);
     }
 
-    internal static string TrayHoverText(string label) => label.Length == 0 ? "nekodrop" : $"nekodrop — {label}";
+    internal static string TrayHoverText(string label) => label.Length == 0 ? "Drop" : $"Drop — {label}";
 
     long _trayTextAt;
 
@@ -145,7 +145,7 @@ public sealed partial class App
         var script = Path.Combine(AppContext.BaseDirectory, "report.ps1");
         if (!File.Exists(script))
         {
-            MessageBox.Show(L.T("report.missing"), "nekodrop");
+            MessageBox.Show(L.T("report.missing"), "Drop");
             return;
         }
         try
@@ -153,6 +153,6 @@ public sealed partial class App
             Process.Start(new ProcessStartInfo("powershell.exe",
                 $"-NoProfile -ExecutionPolicy Bypass -File \"{script}\"") { UseShellExecute = true });
         }
-        catch (Exception e) { MessageBox.Show(e.Message, "nekodrop"); }
+        catch (Exception e) { MessageBox.Show(e.Message, "Drop"); }
     }
 }

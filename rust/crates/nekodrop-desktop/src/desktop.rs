@@ -90,7 +90,7 @@ fn open(app: &AppHandle, kind: &str, tab: Option<&str>) -> Result<(), String> {
             None => format!("index.html?view={kind}"),
         };
         let mut builder = WebviewWindowBuilder::new(app, kind, WebviewUrl::App(url.into()))
-            .title("NekoDrop")
+            .title("Drop")
             .inner_size(width, height)
             .decorations(false)
             .resizable(minimum.is_some())

@@ -60,7 +60,7 @@ impl Desktop {
         let tmp = tempfile::tempdir().map_err(err)?;
         let path = match cmd {
             "import_theme_dialog" => match rfd::AsyncFileDialog::new()
-                .add_filter("NekoDrop", &["nekotheme", "json"])
+                .add_filter("Drop", &["nekotheme", "json"])
                 .pick_file()
                 .await
             {
@@ -95,7 +95,7 @@ impl Desktop {
         if a["confirm"] == true {
             let prompt = L::f("store.installAsk", &[&id]);
             let answer = rfd::AsyncMessageDialog::new()
-                .set_title("NekoDrop")
+                .set_title("Drop")
                 .set_description(prompt)
                 .set_buttons(rfd::MessageButtons::OkCancel)
                 .show()

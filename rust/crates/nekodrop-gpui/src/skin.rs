@@ -965,7 +965,7 @@ impl Ui {
     fn pick_art(slot: &str, w: &mut Window, cx: &mut Context<Self>) {
         let types: &[&str] = if slot == "font" { &["ttf", "otf"] } else { &["png", "jpg", "jpeg", "webp", "gif"] };
         let slot = slot.to_owned();
-        pick_path(w, cx, rfd::AsyncFileDialog::new().add_filter("nekodrop", types), false, move |s, path, cx| {
+        pick_path(w, cx, rfd::AsyncFileDialog::new().add_filter("Drop", types), false, move |s, path, cx| {
             s.perform("theme_asset", json!({"slot":slot,"path":path.to_string_lossy(),"theme":s.accent}), cx)
         });
     }

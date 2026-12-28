@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! The name in the title bar. Its two o's are cat eyes, and the eyes show
+//! The name in the title bar: Drop. Its o is an eye, and the eye shows
 //! what the app is doing. A click opens the quick menu.
 use super::*;
 use nekodrop_core::l10n::L;
@@ -317,13 +317,13 @@ fn age(now: Instant, then: Instant) -> f32 {
     now.saturating_duration_since(then).as_secs_f32()
 }
 
-// The letters are plain strokes on a 861 x 206 board, so they follow the
+// The letters are plain strokes on a 461 x 206 board, so they follow the
 // theme's colours and stay sharp at every scale. No font is involved.
 const LEFT: f32 = 12.;
 const TOP: f32 = 34.;
-const WIDE: f32 = 861.;
+const WIDE: f32 = 461.;
 const TALL: f32 = 206.;
-const EYES: [f32; 2] = [368., 680.];
+const EYES: [f32; 1] = [274.];
 const LEVEL: f32 = 140.;
 
 /// The cut of the word: thin, small and a little grey among hairlines, bold
@@ -346,7 +346,7 @@ impl Cut {
             stroke: mix(17., 24.),
             eye: mix(51., 54.),
             ring: mix(8.5, 10.),
-            width: mix(84., 100.).round(),
+            width: mix(45., 54.).round(),
             fade: mix(0.5, 0.),
         }
     }
@@ -361,23 +361,13 @@ enum Pen {
 }
 use Pen::{Arc, Line, To};
 #[rustfmt::skip]
-const LETTERS: [&[Pen]; 10] = [
-    // n. Its arch, like every bowl here, runs into the stem without a spur.
-    &[To(0., 180.), Line(0., 138.), Arc(38., 76., 138., false, true), Line(76., 180.)],
-    // e
-    &[To(116., 140.), Line(196., 140.)],
-    &[To(196., 140.), Arc(40., 177.2, 173.9, true, false)],
-    // k
-    &[To(237., 46.), Line(237., 180.)],
-    &[To(237., 141.), Line(250., 141.)],
-    &[To(294., 100.), Line(250., 141.)],
-    &[To(250., 141.), Line(294., 180.)],
-    // d
-    &[To(525., 46.), Line(525., 140.), Arc(40., 445., 140., false, true), Arc(40., 525., 140., false, true)],
+const LETTERS: [&[Pen]; 3] = [
+    // D. Stem, top bar, bowl, bottom bar.
+    &[To(0., 180.), Line(0., 46.), Line(20., 46.), Arc(67., 20., 180., false, true), Line(0., 180.)],
     // r
-    &[To(570., 180.), Line(570., 140.), Arc(40., 612., 100.05, false, true)],
+    &[To(150., 180.), Line(150., 140.), Arc(40., 192., 100.05, false, true)],
     // p
-    &[To(757., 228.), Line(757., 140.), Arc(40., 837., 140., false, true), Arc(40., 757., 140., false, true)],
+    &[To(357., 228.), Line(357., 140.), Arc(40., 437., 140., false, true), Arc(40., 357., 140., false, true)],
 ];
 
 #[derive(Clone, Copy)]
@@ -501,9 +491,7 @@ fn word(x: f32, y: f32, cut: Cut, pose: Pose, iris: u32, pupil: u32) -> Div {
             for pens in LETTERS {
                 board.stroke(win, pens, ink)
             }
-            for i in 0..2 {
-                board.eye(win, i, &pose, ink, iris, pupil)
-            }
+            board.eye(win, 0, &pose, ink, iris, pupil)
         })
         .size_full(),
     )

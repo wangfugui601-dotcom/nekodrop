@@ -822,7 +822,7 @@ impl Transfers {
                 );
             }
             "asked" => {
-                let sender = msg["sender"].as_str().unwrap_or("NekoDrop");
+                let sender = msg["sender"].as_str().unwrap_or("Drop");
                 let model = field(msg, "model");
                 let mut what = describe(msg);
                 if protocol == "quickshare" {

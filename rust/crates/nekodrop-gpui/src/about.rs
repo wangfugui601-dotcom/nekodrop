@@ -274,7 +274,7 @@ impl Ui {
         };
         head = head
             .child(logo)
-            .child(strong(txt(80., 29., 102., "nekodrop", 19., INK)))
+            .child(strong(txt(80., 29., 102., "Drop", 19., INK)))
             .child(txt(184., 31., 140., nekodrop_core::APP_VERSION, 12., SUB))
             .child(forms::note(80., 47., 280., detail, status))
             .child(action)
