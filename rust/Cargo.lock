@@ -4316,12 +4316,7 @@ dependencies = [
  "nekodrop-cli",
  "nekodrop-core",
  "nekodrop-flclash-link",
- "nekodrop-localsend",
- "nekodrop-mta",
- "nekodrop-mtav1",
- "nekodrop-quickshare",
  "nekodrop-service",
- "nekodrop-xiaomi",
 ]
 
 [[package]]
