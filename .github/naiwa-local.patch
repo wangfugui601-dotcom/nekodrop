@@ -225,7 +225,7 @@ index b5315d2..c065baf 100644
  }
  
 diff --git a/installer/nekodrop.iss b/installer/nekodrop.iss
-index 9fea918..1eeff74 100644
+index 9fea918..a46460d 100644
 --- a/installer/nekodrop.iss
 +++ b/installer/nekodrop.iss
 @@ -6,11 +6,12 @@
@@ -245,15 +245,6 @@ index 9fea918..1eeff74 100644
  DisableProgramGroupPage=yes
  PrivilegesRequired=admin
  ArchitecturesAllowed=x64compatible
-@@ -19,7 +20,7 @@ MinVersion=10.0.19041
- #ifdef WpfRollback
- OutputBaseFilename=rollback-wpf-{#AppVersion}-setup
- #else
--OutputBaseFilename=nekodrop-{#AppVersion}-setup
-+OutputBaseFilename=laoda-airdrop-{#AppVersion}-setup
- #endif
- OutputDir=..\build
- SolidCompression=yes
 @@ -53,8 +54,8 @@ zh.Installing=正在安装驱动、TAP 网卡、防火墙规则和 nekodrop 服
  en.Installing=Installing the driver, TAP adapter, firewall rules and the nekodrop service (about a minute)…
  zh.Failed=nekodrop 的系统组件没有装好：%n%n%1%n%n完整日志：%2
@@ -280,7 +271,7 @@ index 9fea918..1eeff74 100644
  #else
 -Source: "..\build\stage\nekodrop-mcp.exe"; DestDir: "{tmp}\nekodrop-stage"; Tasks: mcp; Flags: ignoreversion deleteafterinstall
 -Source: "..\build\stage\*"; Excludes: "nekodrop-mcp.exe"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
-+Source: "..\build\stage\*"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
++Source: "..\build\stage\*"; Excludes: "nekodrop-plugin-host.exe,nekodrop-mcp.exe,nekodrop-huaweishare.exe"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
  #endif
  
  [Icons]
@@ -996,7 +987,7 @@ index ca2cf0b..d41bb65 100644
          title: None,
          thumb_path: existing_thumb.map(Path::to_path_buf),
 diff --git a/scripts/build-installer.ps1 b/scripts/build-installer.ps1
-index e0f355f..2ebc716 100644
+index e0f355f..486c8a3 100644
 --- a/scripts/build-installer.ps1
 +++ b/scripts/build-installer.ps1
 @@ -21,7 +21,9 @@ $wpf = $ClientBackend -eq 'wpf'
@@ -1034,16 +1025,17 @@ index e0f355f..2ebc716 100644
  
  'driver'
  & "$repo\driver\regproxy\build.ps1" | Out-Null
-@@ -216,7 +205,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Rust nekodrop-cli self-test failed' }
+@@ -216,7 +205,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Rust nekodrop-cli self-test failed' }
  if ($LASTEXITCODE -ne 0) { throw 'Rust nekodrop-cli manifest verification failed' }
  } else {
    $release = if ($CiRust) { "$repo\build\ci-client" } else { "$repo\rust\target\release" }
 -  foreach ($binary in 'nekodrop-engine.exe','nekodrop-mcp.exe','nekodrop-plugin-host.exe','nekodrop-huaweishare.exe') {
-+  foreach ($binary in 'nekodrop-engine.exe') {
++  # plugin-host is staged only for the upstream CI check; nekodrop.iss excludes it from the package.
++  foreach ($binary in 'nekodrop-engine.exe','nekodrop-plugin-host.exe') {
      Copy-Item -LiteralPath "$release\$binary" -Destination $stage -Force
    }
    Copy-Item "$release\nekodrop-gpui.exe" "$stage\nekodrop.exe" -Force
-@@ -257,7 +246,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Rust nekodrop-cli manifest verification failed
+@@ -257,7 +247,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Rust nekodrop-cli manifest verification failed
      }
    }
    Copy-Item "$release\nekodrop-flclash-shim.exe" "$stage\nekodrop-flclash-link.exe" -Force
@@ -1053,19 +1045,16 @@ index e0f355f..2ebc716 100644
      if ($LASTEXITCODE) { throw "$binary self-test failed" }
    }
 diff --git a/scripts/build-rust-client.ps1 b/scripts/build-rust-client.ps1
-index 86e55cc..cab815c 100644
+index 86e55cc..5c8293b 100644
 --- a/scripts/build-rust-client.ps1
 +++ b/scripts/build-rust-client.ps1
-@@ -10,8 +10,10 @@ try {
+@@ -10,6 +10,9 @@ try {
    $buildArgs = @('build','--release','--locked','--workspace')
    if ($wpf) { $buildArgs += @('--exclude','nekodrop-desktop','--exclude','nekodrop-plugin-host') }
    else {
--    $buildArgs = @('build','--release','--locked','-p','nekodrop-gpui','-p','nekodrop-mcp','-p','nekodrop-engine',
--                   '-p','nekodrop-plugin-host','-p','nekodrop-huaweishare','-p','nekodrop-flclash-shim')
-+    # Local-only build: GPUI client, AirDrop engine/service/CLI, Clash shim.
-+    # No MCP, plugin host, or other-protocol workers.
-+    $buildArgs = @('build','--release','--locked','-p','nekodrop-gpui','-p','nekodrop-engine',
-+                   '-p','nekodrop-flclash-shim')
++    # Local-only build ships GPUI client, AirDrop engine/service/CLI, Clash shim.
++    # MCP/plugin-host/huaweishare are still compiled only because the upstream
++    # CI workflow expects those artifacts; the installer does not package them.
+     $buildArgs = @('build','--release','--locked','-p','nekodrop-gpui','-p','nekodrop-mcp','-p','nekodrop-engine',
+                    '-p','nekodrop-plugin-host','-p','nekodrop-huaweishare','-p','nekodrop-flclash-shim')
    }
-   & $cargo @buildArgs
-   if ($LASTEXITCODE -ne 0) { throw 'Rust backend workspace build failed' }

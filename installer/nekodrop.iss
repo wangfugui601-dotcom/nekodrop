@@ -20,7 +20,7 @@ MinVersion=10.0.19041
 #ifdef WpfRollback
 OutputBaseFilename=rollback-wpf-{#AppVersion}-setup
 #else
-OutputBaseFilename=laoda-airdrop-{#AppVersion}-setup
+OutputBaseFilename=nekodrop-{#AppVersion}-setup
 #endif
 OutputDir=..\build
 SolidCompression=yes
@@ -105,7 +105,7 @@ Name: "desktop"; Description: "{cm:Desktop}"
 #ifdef WpfRollback
 Source: "..\build\stage-wpf\*"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
 #else
-Source: "..\build\stage\*"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
+Source: "..\build\stage\*"; Excludes: "nekodrop-plugin-host.exe,nekodrop-mcp.exe,nekodrop-huaweishare.exe"; DestDir: "{tmp}\nekodrop-stage"; Flags: recursesubdirs ignoreversion deleteafterinstall
 #endif
 
 [Icons]
