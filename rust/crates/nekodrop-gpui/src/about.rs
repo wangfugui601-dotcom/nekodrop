@@ -38,14 +38,14 @@ fn landscape(accent: Rgba) -> String {
 }
 
 fn cat(accent: Rgba) -> String {
+    // Drop device mark (laptop + phone + transfer ribbon), wide 800x520;
+    // pad to a square viewBox so it sits centred in the square tile.
     include_str!("../../../../app/assets/cat-mark.svg")
         .replace(
-            r#"viewBox="0 0 32 32" width="32" height="32""#,
-            r#"viewBox="-6 -6 44 44" width="132" height="132""#,
+            r#"viewBox="52 280 800 520" width="800" height="520""#,
+            r#"viewBox="-28 60 960 960" width="132" height="132""#,
         )
-        .replace("#FFFFFF", &tint(accent, 0x121126, 0.72))
-        .replace("#111111", "#ffffff")
-        .replace("r=\"1.75\"", "r=\"1.34\"")
+        .replace("#FF704F", &tint(accent, 0xff704f, 0.35))
 }
 
 struct Art {
@@ -510,9 +510,9 @@ mod tests {
         assert_ne!(landscape(teal), landscape(rose));
         assert!(!landscape(teal).contains("var("));
         let svg = cat(teal);
-        assert!(svg.contains("viewBox=\"-6 -6 44 44\""));
-        assert_eq!(svg.matches("r=\"1.34\"").count(), 2);
-        assert!(svg.contains("#ffffff"));
+        assert!(svg.contains("viewBox=\"-28 60 960 960\""));
+        assert_eq!(svg.matches("#FFFDF9").count(), 2);
+        assert!(!svg.contains("#FF704F"));
         assert_ne!(svg, cat(rose));
     }
 
