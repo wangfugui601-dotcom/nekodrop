@@ -84,7 +84,7 @@ public partial class IslandWindow : Window
         StartGlow();
         // Pill springs open into the notice.
         AnimateIsland(NoticeW, NoticeH, 26, 560);
-        Fade(NoticeContent, 1, 320, 120);
+        Fade(NoticeContent, 1, 260, 340);
         AnimateGlowBar();
         _timer.Start();
     }
@@ -244,9 +244,11 @@ public partial class IslandWindow : Window
         Height = _work.Height;
         Root.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
 
-        Fade(NoticeContent, 0, 180);
+        Fade(NoticeContent, 0, 160);
+        PreviewContent.Width = pw;
+        PreviewContent.Height = ph;
         PreviewContent.Visibility = Visibility.Visible;
-        Fade(PreviewContent, 1, 380, 160);
+        Fade(PreviewContent, 1, 320, 380);
         AnimateIsland(pw, ph, 28, 640);
         var targetY = Math.Max(0, (_work.Height - ph) / 3 - 20);
         IslandShift.BeginAnimation(TranslateTransform.YProperty,
@@ -306,13 +308,15 @@ public partial class IslandWindow : Window
         _closing = true;
         _timer.Stop();
         try { PreviewVideo.Stop(); } catch (Exception) { }
-        Fade(PreviewContent, 0, 200);
-        Fade(NoticeContent, 0, 200);
-        AnimateIsland(PillW, PillH, 17, 420);
+        Fade(PreviewContent, 0, 170);
+        Fade(NoticeContent, 0, 170);
+        var shrink = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+        shrink.Tick += (_, _) => { shrink.Stop(); AnimateIsland(PillW, PillH, 17, 400); };
+        shrink.Start();
         IslandShift.BeginAnimation(TranslateTransform.YProperty,
             new DoubleAnimation(0, TimeSpan.FromMilliseconds(420))
             { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } });
-        var close = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(440) };
+        var close = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(620) };
         close.Tick += (_, _) => { close.Stop(); Close(); };
         close.Start();
     }

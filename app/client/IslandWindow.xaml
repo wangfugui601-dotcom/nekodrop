@@ -64,7 +64,7 @@
         <Border Height="1" VerticalAlignment="Top" Margin="18,1,18,0" CornerRadius="1"
                 Background="#66FFFFFF" IsHitTestVisible="False"/>
         <!-- Expanded notice -->
-        <Grid x:Name="NoticeContent" Margin="14,0,16,0" Opacity="0">
+        <Grid x:Name="NoticeContent" Width="270" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
@@ -81,7 +81,7 @@
         </Grid>
 
         <!-- Preview morph target -->
-        <Grid x:Name="PreviewContent" Visibility="Collapsed" Opacity="0">
+        <Grid x:Name="PreviewContent" Visibility="Collapsed" Opacity="0" HorizontalAlignment="Center" VerticalAlignment="Center">
           <Image x:Name="PreviewImage" Stretch="Uniform"/>
           <MediaElement x:Name="PreviewVideo" Stretch="Uniform" Visibility="Collapsed"
                         LoadedBehavior="Manual" UnloadedBehavior="Stop" Volume="0" IsMuted="True"
