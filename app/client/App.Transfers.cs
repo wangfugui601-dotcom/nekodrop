@@ -576,7 +576,7 @@ public sealed partial class App
             if (built.records.Count == 0)
             {
                 if (!HasForegroundTransferWindow)
-                    Shell.DoneToast(id, L.F("done.received", from), L.F("done.savedTo", folder), folder);
+                    ShowReceivedIsland(id, L.F("done.received", from), L.F("done.savedTo", folder), folder, null, null, null, false);
                 return;
             }
             var first = built.records[0];
@@ -585,7 +585,7 @@ public sealed partial class App
                 var linkBody = linkTitle ?? first.Url;
                 var sub = linkTitle is not null ? TransferHistory.ShortUrlLabel(first.Url) : null;
                 if (!HasForegroundTransferWindow)
-                    Shell.ReceivedToast(id, L.F("done.receivedLink", from), linkBody, folder, first.Id, hero, isLink: true, subtitle: sub);
+                    ShowReceivedIsland(id, linkBody, sub ?? L.F("done.receivedLink", from), folder, first.Id, null, null, true);
                 return;
             }
             if (sortFiles && built.records.Count == 1 && first.Paths.Count > 0)
@@ -598,13 +598,40 @@ public sealed partial class App
                 _recentBatches[id] = built.records.SelectMany(r => r.Paths).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 if (_recentBatches.Count > 24) _recentBatches.Remove(_recentBatches.Keys.First());
                 if (!HasForegroundTransferWindow)
-                    Shell.ReceivedToast(id, L.F("done.received", from), body, folder, first.Id, hero, batchId: id);
+                    ShowReceivedIsland(id, body, L.F("done.received", from), folder, first.Id, id, null, false);
             }
             else if (!HasForegroundTransferWindow)
             {
-                Shell.ReceivedToast(id, L.F("done.received", from), body, folder, first.Id, hero);
+                ShowReceivedIsland(id, body, L.F("done.received", from), folder, first.Id, null,
+                    first.Paths.FirstOrDefault(), false);
             }
         });
+    }
+
+    /// <summary>Received-files notice as a Dynamic-Island pill instead of a Windows toast.</summary>
+    void ShowReceivedIsland(string id, string main, string sub, string folder, string? recordId,
+                            string? batchId, string? previewPath, bool isLink)
+    {
+        var ext = previewPath is null ? "" : Path.GetExtension(previewPath);
+        var isVideo = ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase)
+                   || ext.Equals(".mov", StringComparison.OrdinalIgnoreCase);
+        var canPreview = previewPath is not null && File.Exists(previewPath)
+                         && (isVideo || MediaHelper.IsToastPreviewable(previewPath));
+        var hint = canPreview ? "点一下打开预览" : isLink ? "点一下打开链接" : "点一下打开文件夹";
+        ReceivedIsland.Show(new IslandNotice
+        {
+            Main = main,
+            Sub = $"{sub} · {hint}",
+            PreviewPath = canPreview ? previewPath : null,
+            PreviewIsVideo = isVideo,
+            OnOpen = () => HandleUri(new Uri(isLink && recordId is not null
+                ? $"nekodrop:openurl?id={Uri.EscapeDataString(recordId)}"
+                : $"nekodrop:folder?path={Uri.EscapeDataString(folder)}")),
+            OnCopy = recordId is null ? null : () => HandleUri(new Uri(batchId is not null
+                ? $"nekodrop:copy?batch={Uri.EscapeDataString(batchId)}"
+                : $"nekodrop:copy?id={Uri.EscapeDataString(recordId)}")),
+        });
+        Shell.ClearAskToast(id);
     }
 
     async Task TryRelayAsync(string id, string from, RelayEnd to, string folder, List<string> relayFiles, List<string> tempPaths)

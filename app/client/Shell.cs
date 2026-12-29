@@ -497,6 +497,13 @@ public static class Shell
             """, "update");
     }
 
+    /// <summary>Removes a pending ask toast once the transfer finished (island replaces DoneToast).</summary>
+    public static void ClearAskToast(string id)
+    {
+        try { ToastNotificationManager.History.Remove("ask-" + id, "nekodrop", Aumid); }
+        catch (Exception) { }
+    }
+
     public static void DoneToast(string id, string title, string body, string? folder)
     {
         var launch = folder is null ? "nekodrop:open" : $"nekodrop:folder?path={Uri.EscapeDataString(folder)}";

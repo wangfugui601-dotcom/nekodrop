@@ -1,0 +1,319 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace NekoDrop;
+
+/// <summary>One received-files notice shown as a Dynamic-Island style pill.</summary>
+public sealed class IslandNotice
+{
+    public required string Main { get; init; }
+    public required string Sub { get; init; }
+    public string? PreviewPath { get; init; }
+    public bool PreviewIsVideo { get; init; }
+    public Action? OnOpen { get; init; }
+    public Action? OnCopy { get; init; }
+}
+
+/// <summary>
+/// Serializes island notices: a new arrival replaces a showing notice
+/// (merged, timer restarted) and queues behind an open preview.
+/// </summary>
+public static class ReceivedIsland
+{
+    static IslandWindow? _current;
+    static readonly Queue<IslandNotice> Pending = new();
+
+    public static void Show(IslandNotice notice)
+    {
+        if (_current is { IsPreviewOpen: true })
+        {
+            Pending.Enqueue(notice);
+            return;
+        }
+        if (_current is not null)
+        {
+            _current.Replace(notice);
+            return;
+        }
+        _current = new IslandWindow(notice);
+        _current.Closed += (_, _) =>
+        {
+            _current = null;
+            if (Pending.Count > 0) Show(Pending.Dequeue());
+        };
+        _current.Show();
+    }
+}
+
+/// <summary>
+/// Top-center black island: pill -&gt; expanded notice with flowing glow,
+/// click morphs it into a partial-screen preview (landscape stays
+/// landscape, portrait stays portrait), click outside / Esc shrinks away.
+/// </summary>
+public partial class IslandWindow : Window
+{
+    const double PillW = 118, PillH = 34, NoticeW = 300, NoticeH = 64;
+
+    IslandNotice _notice;
+    readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(3400) };
+    Rect _work;
+    bool _previewOpen, _closing, _hover;
+
+    public bool IsPreviewOpen => _previewOpen;
+
+    public IslandWindow(IslandNotice notice)
+    {
+        _notice = notice;
+        InitializeComponent();
+        _timer.Tick += (_, _) => { if (!_hover && !_previewOpen) Dismiss(); };
+        Loaded += (_, _) => Present();
+    }
+
+    void Present()
+    {
+        _work = ActiveWorkArea();
+        Width = NoticeW + 60;
+        Height = NoticeH + 48;
+        Left = _work.Left + (_work.Width - Width) / 2;
+        Top = _work.Top + 8;
+        ApplyNotice();
+        StartGlow();
+        // Pill springs open into the notice.
+        AnimateIsland(NoticeW, NoticeH, 26, 560);
+        Fade(NoticeContent, 1, 320, 120);
+        AnimateGlowBar();
+        _timer.Start();
+    }
+
+    public void Replace(IslandNotice notice)
+    {
+        _notice = notice;
+        ApplyNotice();
+        AnimateGlowBar();
+        _timer.Stop();
+        _timer.Start();
+    }
+
+    void ApplyNotice()
+    {
+        MainText.Text = _notice.Main;
+        SubText.Text = _notice.Sub;
+        PreviewName.Text = _notice.Main;
+        CopyButton.Visibility = _notice.OnCopy is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    static Rect ActiveWorkArea()
+    {
+        try
+        {
+            var cursor = System.Windows.Forms.Cursor.Position;
+            var screen = System.Windows.Forms.Screen.FromPoint(cursor);
+            var area = screen.WorkingArea;
+            var dpi = VisualTreeHelper.GetDpi(Application.Current.MainWindow ?? new Window());
+            return new Rect(area.Left / dpi.DpiScaleX, area.Top / dpi.DpiScaleY,
+                            area.Width / dpi.DpiScaleX, area.Height / dpi.DpiScaleY);
+        }
+        catch (Exception)
+        {
+            return SystemParameters.WorkArea;
+        }
+    }
+
+    void StartGlow()
+    {
+        var brush = (LinearGradientBrush)FindResource("GlowBrush");
+        var shift = (TranslateTransform)brush.RelativeTransform;
+        shift.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(0, -1, TimeSpan.FromSeconds(2.4)) { RepeatBehavior = RepeatBehavior.Forever });
+    }
+
+    void AnimateGlowBar()
+    {
+        GlowBar.Width = 0;
+        GlowBar.BeginAnimation(WidthProperty,
+            new DoubleAnimation(0, 130, TimeSpan.FromMilliseconds(1500))
+            { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+    }
+
+    void AnimateIsland(double w, double h, double radius, int ms)
+    {
+        var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.32 };
+        var dur = TimeSpan.FromMilliseconds(ms);
+        Island.BeginAnimation(WidthProperty, new DoubleAnimation(w, dur) { EasingFunction = ease });
+        Island.BeginAnimation(HeightProperty, new DoubleAnimation(h, dur) { EasingFunction = ease });
+        Island.CornerRadius = new CornerRadius(radius);
+    }
+
+    static void Fade(UIElement el, double to, int ms, int delayMs = 0) =>
+        el.BeginAnimation(OpacityProperty,
+            new DoubleAnimation(to, TimeSpan.FromMilliseconds(ms))
+            { BeginTime = TimeSpan.FromMilliseconds(delayMs) });
+
+    void Island_MouseEnter(object sender, MouseEventArgs e) => _hover = true;
+
+    void Island_MouseLeave(object sender, MouseEventArgs e)
+    {
+        _hover = false;
+        if (!_previewOpen && !_closing) { _timer.Stop(); _timer.Start(); }
+    }
+
+    void Island_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (_closing || _previewOpen) return;
+        if (_notice.PreviewPath is { } path && File.Exists(path))
+            _ = OpenPreviewAsync(path);
+        else
+        {
+            _notice.OnOpen?.Invoke();
+            Dismiss();
+        }
+    }
+
+    async Task OpenPreviewAsync(string path)
+    {
+        _previewOpen = true;
+        _timer.Stop();
+
+        double aspect = _notice.PreviewIsVideo ? 16.0 / 9 : 4.0 / 3;
+        if (!_notice.PreviewIsVideo)
+        {
+            var bmp = await Task.Run(() => LoadBitmap(path));
+            if (bmp is null)
+            {
+                _previewOpen = false;
+                _notice.OnOpen?.Invoke();
+                Dismiss();
+                return;
+            }
+            PreviewImage.Source = bmp;
+            PreviewImage.Visibility = Visibility.Visible;
+            PreviewVideo.Visibility = Visibility.Collapsed;
+            aspect = (double)bmp.PixelWidth / Math.Max(1, bmp.PixelHeight);
+        }
+        else
+        {
+            PreviewImage.Visibility = Visibility.Collapsed;
+            PreviewVideo.Visibility = Visibility.Visible;
+            PreviewVideo.Source = new Uri(path);
+            PreviewVideo.Play();
+        }
+
+        var (pw, ph) = FitPreview(aspect);
+        MorphToPreview(pw, ph);
+    }
+
+    static BitmapImage? LoadBitmap(string path)
+    {
+        try
+        {
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.DecodePixelWidth = 1100;
+            bmp.UriSource = new Uri(path);
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch (Exception) { return null; }
+    }
+
+    (double W, double H) FitPreview(double aspect)
+    {
+        var maxW = Math.Min(_work.Width * 0.52, 880);
+        var maxH = Math.Min(_work.Height * 0.56, 720);
+        var w = maxW;
+        var h = w / aspect;
+        if (h > maxH) { h = maxH; w = h * aspect; }
+        return (Math.Max(w, 380), Math.Max(h, 260));
+    }
+
+    void MorphToPreview(double pw, double ph)
+    {
+        // Grow the window to the work area so clicks outside dismiss,
+        // keeping the island at the same screen spot, then morph it
+        // from the island itself into the preview card.
+        Left = _work.Left;
+        Top = _work.Top;
+        Width = _work.Width;
+        Height = _work.Height;
+        Root.Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0));
+
+        Fade(NoticeContent, 0, 180);
+        PreviewContent.Visibility = Visibility.Visible;
+        Fade(PreviewContent, 1, 380, 160);
+        AnimateIsland(pw, ph, 28, 640);
+        var targetY = Math.Max(0, (_work.Height - ph) / 3 - 20);
+        IslandShift.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(targetY, TimeSpan.FromMilliseconds(640))
+            { EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.22 } });
+        Activate();
+        Focus();
+    }
+
+    void PreviewVideo_MediaOpened(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            PreviewVideo.Pause();
+            if (PreviewVideo.NaturalVideoWidth > 0 && PreviewVideo.NaturalVideoHeight > 0)
+            {
+                var (pw, ph) = FitPreview((double)PreviewVideo.NaturalVideoWidth / PreviewVideo.NaturalVideoHeight);
+                MorphToPreview(pw, ph);
+            }
+        }
+        catch (Exception) { }
+    }
+
+    void PreviewVideo_MediaFailed(object sender, ExceptionRoutedEventArgs e)
+    {
+        // No codec for this file: fall back to opening the folder.
+        _notice.OnOpen?.Invoke();
+        Dismiss();
+    }
+
+    void Copy_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        _notice.OnCopy?.Invoke();
+    }
+
+    void Folder_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        _notice.OnOpen?.Invoke();
+        Dismiss();
+    }
+
+    void Root_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_previewOpen) Dismiss();
+    }
+
+    void Window_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape) Dismiss();
+    }
+
+    void Dismiss()
+    {
+        if (_closing) return;
+        _closing = true;
+        _timer.Stop();
+        try { PreviewVideo.Stop(); } catch (Exception) { }
+        Fade(PreviewContent, 0, 200);
+        Fade(NoticeContent, 0, 200);
+        AnimateIsland(PillW, PillH, 17, 420);
+        IslandShift.BeginAnimation(TranslateTransform.YProperty,
+            new DoubleAnimation(0, TimeSpan.FromMilliseconds(420))
+            { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } });
+        var close = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(440) };
+        close.Tick += (_, _) => { close.Stop(); Close(); };
+        close.Start();
+    }
+}
