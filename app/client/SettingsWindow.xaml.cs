@@ -22,6 +22,7 @@ public partial class SettingsWindow : Window
     List<DefaultTarget> _defaultTargets = [];
     bool _modeEdited;
     bool _dockEdited;
+    bool _islandLoaded;
     string _releasesUrl = Updater.ReleasesPage;
 
     /// <summary>Hides the settings of optional modules left out in Setup (Modules).</summary>
@@ -82,6 +83,9 @@ public partial class SettingsWindow : Window
         HotkeyBox.IsChecked = s.Hotkey;
         ShowSpeedBox.IsChecked = s.ShowTransferSpeed;
         DragFloatBox.IsChecked = s.DragFloatWindow;
+        IslandOffsetSlider.Value = Math.Clamp(s.IslandTopOffset, 0, 160);
+        IslandOffsetText.Text = $"{IslandOffsetSlider.Value:0}";
+        _islandLoaded = true;
         FinderLookBox.IsChecked = s.FinderLook;
         if (new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
                 .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator))
@@ -216,6 +220,13 @@ public partial class SettingsWindow : Window
 
     void ModeEdited(object sender, RoutedEventArgs e) => _modeEdited = true;
     void DockEdited(object sender, RoutedEventArgs e) => _dockEdited = true;
+
+    void IslandOffset_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_islandLoaded || IslandOffsetText is null) return;
+        IslandOffsetText.Text = $"{e.NewValue:0}";
+        ReceivedIsland.Preview(e.NewValue);
+    }
 
     void DragFloat_Changed(object sender, RoutedEventArgs e)
     {
@@ -633,6 +644,7 @@ public partial class SettingsWindow : Window
         s.FinderLook = FinderLookBox.IsChecked == true;
         var dragFloatChanged = (DragFloatBox.IsChecked == true) != s.DragFloatWindow;
         s.DragFloatWindow = DragFloatBox.IsChecked == true;
+        s.IslandTopOffset = IslandOffsetSlider.Value;
         var dragDockChanged = false;
         if (_dockEdited)
         {

@@ -228,6 +228,20 @@
                 </StackPanel>
               </DockPanel>
               <Border Style="{DynamicResource Rule}" Margin="0,12"/>
+              <StackPanel>
+                <DockPanel>
+                  <TextBlock x:Name="IslandOffsetText" DockPanel.Dock="Right" FontSize="12" Margin="12,0,0,0"
+                             VerticalAlignment="Center" Text="47"/>
+                  <StackPanel>
+                    <TextBlock Text="灵动岛位置" FontSize="13" FontWeight="Medium"/>
+                    <TextBlock Text="接收通知离屏幕顶部的距离，拖动时实时预览" Style="{StaticResource Sub12}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                  </StackPanel>
+                </DockPanel>
+                <Slider x:Name="IslandOffsetSlider" Minimum="0" Maximum="160" Value="47"
+                        TickFrequency="1" IsSnapToTickEnabled="True" Margin="0,8,0,0"
+                        ValueChanged="IslandOffset_Changed"/>
+              </StackPanel>
+              <Border Style="{DynamicResource Rule}" Margin="0,12"/>
               <DockPanel>
                 <CheckBox x:Name="FinderLookBox" DockPanel.Dock="Right" Style="{DynamicResource WinToggle}" Margin="12,0,0,0"/>
                 <StackPanel>

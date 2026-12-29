@@ -47,6 +47,24 @@ public static class ReceivedIsland
         };
         _current.Show();
     }
+
+    /// <summary>Settings slider preview: show/move the island live at the given top offset.</summary>
+    public static void Preview(double topOffset)
+    {
+        if (_current is not null)
+        {
+            _current.SetTopOffset(topOffset);
+            _current.KeepAliveBriefly();
+            return;
+        }
+        Show(new IslandNotice
+        {
+            Main = "灵动岛预览",
+            Sub = "拖动滑杆调整位置",
+        });
+        _current?.SetTopOffset(topOffset);
+        _current?.KeepAliveBriefly();
+    }
 }
 
 /// <summary>
@@ -62,6 +80,7 @@ public partial class IslandWindow : Window
     readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(3400) };
     Rect _work;
     double _scale = 1;
+    double _topOffset = 47;
     bool _previewOpen, _closing, _hover;
 
     public bool IsPreviewOpen => _previewOpen;
@@ -84,9 +103,8 @@ public partial class IslandWindow : Window
         Width = (NoticeW + 60) * _scale;
         Height = (NoticeH + 48) * _scale;
         Left = _work.Left + (_work.Width - Width) / 2;
-        // Below the ~32px top menu bar plus a small gap; the island's
-        // own 12px margin (scaled) sits inside the window.
-        Top = _work.Top + 30;
+        try { _topOffset = App.Instance.Settings.IslandTopOffset; } catch (Exception) { }
+        ApplyTop();
         ApplyNotice();
         StartGlow();
         // Pill (glow dot + short label) springs open into the notice;
@@ -98,12 +116,32 @@ public partial class IslandWindow : Window
         _timer.Start();
     }
 
+    // Island visual top = work top + configured offset (default 47:
+    // below a ~32px menu bar plus ~15px gap). The island's own 12px
+    // margin (scaled) sits inside the window.
+    void ApplyTop() => Top = _work.Top + _topOffset - 12 * _scale;
+
+    public void SetTopOffset(double offset)
+    {
+        _topOffset = Math.Clamp(offset, 0, 400);
+        if (IsLoaded && !_previewOpen) ApplyTop();
+    }
+
+    public void KeepAliveBriefly()
+    {
+        if (_previewOpen || _closing) return;
+        _timer.Stop();
+        _timer.Interval = TimeSpan.FromMilliseconds(1800);
+        _timer.Start();
+    }
+
     public void Replace(IslandNotice notice)
     {
         _notice = notice;
         ApplyNotice();
         AnimateGlowBar();
         _timer.Stop();
+        _timer.Interval = TimeSpan.FromMilliseconds(3400);
         _timer.Start();
     }
 
