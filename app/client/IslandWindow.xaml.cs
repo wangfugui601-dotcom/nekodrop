@@ -61,6 +61,7 @@ public partial class IslandWindow : Window
     IslandNotice _notice;
     readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(3400) };
     Rect _work;
+    double _scale = 1;
     bool _previewOpen, _closing, _hover;
 
     public bool IsPreviewOpen => _previewOpen;
@@ -76,10 +77,16 @@ public partial class IslandWindow : Window
     void Present()
     {
         _work = ActiveWorkArea();
-        Width = NoticeW + 60;
-        Height = NoticeH + 48;
+        // Adapt to desktop width: expanded island ~1/6 of screen width
+        // (2560 -> ~427px, scale ~1.42) instead of a fixed small 300px.
+        _scale = Math.Clamp(_work.Width / 6.0 / NoticeW, 1.0, 1.55);
+        Island.LayoutTransform = new ScaleTransform(_scale, _scale);
+        Width = (NoticeW + 60) * _scale;
+        Height = (NoticeH + 48) * _scale;
         Left = _work.Left + (_work.Width - Width) / 2;
-        Top = _work.Top + 8;
+        // Below the ~32px top menu bar plus a small gap; the island's
+        // own 12px margin (scaled) sits inside the window.
+        Top = _work.Top + 30;
         ApplyNotice();
         StartGlow();
         // Pill (glow dot + short label) springs open into the notice;
@@ -141,12 +148,14 @@ public partial class IslandWindow : Window
             { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
     }
 
-    void AnimateIsland(double w, double h, double radius, int ms)
+    void AnimateIsland(double w, double h, double radius, int ms, double? fromW = null, double? fromH = null)
     {
         var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.32 };
         var dur = TimeSpan.FromMilliseconds(ms);
-        Island.BeginAnimation(WidthProperty, new DoubleAnimation(w, dur) { EasingFunction = ease });
-        Island.BeginAnimation(HeightProperty, new DoubleAnimation(h, dur) { EasingFunction = ease });
+        Island.BeginAnimation(WidthProperty,
+            new DoubleAnimation(fromW ?? Island.Width, w, dur) { EasingFunction = ease });
+        Island.BeginAnimation(HeightProperty,
+            new DoubleAnimation(fromH ?? Island.Height, h, dur) { EasingFunction = ease });
         Island.CornerRadius = new CornerRadius(radius);
     }
 
@@ -227,8 +236,8 @@ public partial class IslandWindow : Window
 
     (double W, double H) FitPreview(double aspect)
     {
-        var maxW = Math.Min(_work.Width * 0.52, 880);
-        var maxH = Math.Min(_work.Height * 0.56, 720);
+        var maxW = _work.Width * 0.52;
+        var maxH = _work.Height * 0.56;
         var w = maxW;
         var h = w / aspect;
         if (h > maxH) { h = maxH; w = h * aspect; }
@@ -251,7 +260,12 @@ public partial class IslandWindow : Window
         PreviewContent.Height = ph;
         PreviewContent.Visibility = Visibility.Visible;
         Fade(PreviewContent, 1, 320, 380);
-        AnimateIsland(pw, ph, 28, 640);
+        // Preview size is already screen-proportional; drop the notice
+        // scale and start the morph from the scaled visual size.
+        var fromW = NoticeW * _scale;
+        var fromH = NoticeH * _scale;
+        Island.LayoutTransform = Transform.Identity;
+        AnimateIsland(pw, ph, 28, 640, fromW, fromH);
         var targetY = Math.Max(0, (_work.Height - ph) / 3 - 20);
         IslandShift.BeginAnimation(TranslateTransform.YProperty,
             new DoubleAnimation(targetY, TimeSpan.FromMilliseconds(640))
