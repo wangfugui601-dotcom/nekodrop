@@ -82,8 +82,10 @@ public partial class IslandWindow : Window
         Top = _work.Top + 8;
         ApplyNotice();
         StartGlow();
-        // Pill springs open into the notice.
+        // Pill (glow dot + short label) springs open into the notice;
+        // the short label fades out as the full text fades in.
         AnimateIsland(NoticeW, NoticeH, 26, 560);
+        Fade(PillContent, 0, 180, 140);
         Fade(NoticeContent, 1, 260, 340);
         AnimateGlowBar();
         _timer.Start();
@@ -310,6 +312,7 @@ public partial class IslandWindow : Window
         try { PreviewVideo.Stop(); } catch (Exception) { }
         Fade(PreviewContent, 0, 170);
         Fade(NoticeContent, 0, 170);
+        Fade(PillContent, 1, 220, 320);
         var shrink = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
         shrink.Tick += (_, _) => { shrink.Stop(); AnimateIsland(PillW, PillH, 17, 400); };
         shrink.Start();

@@ -63,6 +63,13 @@
       <Grid ClipToBounds="True">
         <Border Height="1" VerticalAlignment="Top" Margin="18,1,18,0" CornerRadius="1"
                 Background="#66FFFFFF" IsHitTestVisible="False"/>
+        <!-- Pill state: short label only, fits the 118-wide capsule -->
+        <StackPanel x:Name="PillContent" Orientation="Horizontal"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{StaticResource GlowBrush}"/>
+          <TextBlock Text="已接收" Foreground="White" FontSize="12" FontWeight="SemiBold"
+                     Margin="7,0,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
         <!-- Expanded notice -->
         <Grid x:Name="NoticeContent" Width="270" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0">
           <Grid.ColumnDefinitions>
