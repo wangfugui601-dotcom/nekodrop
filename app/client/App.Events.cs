@@ -303,6 +303,7 @@ public sealed partial class App
                     {
                         if (!Protocols.Answer(id, true)) Engine.Answer(id, true);
                     }
+                    ReceivedIsland.ShowProgress(id, what, $"{L.T("req.receiving")} · {sender}", 0);
                 }
                 else
                 {
@@ -353,6 +354,7 @@ public sealed partial class App
                 var rxRate = Settings.ShowTransferSpeed ? UpdateSpeed(_rxSpeed, id, incDone) : null;
                 inc.Status = rxRate is not null ? $"{rxBase} · {rxRate}" : rxBase;
                 inc.Receiving = true;
+                ReceivedIsland.ShowProgress(id, inc.What, inc.Status, inc.Progress);
                 if (IsAirDropRequestId(id) && _airDropActive.Add(id)) SyncMtaRadioYield();
                 Service.Touch();
                 break;
@@ -399,6 +401,7 @@ public sealed partial class App
                 break;
             }
             case "lost":
+                ReceivedIsland.HideProgress(id);
                 _relayTo.Remove(id);
                 _airDropActive.Remove(id);
                 SyncMtaRadioYield();

@@ -67,7 +67,7 @@
         <StackPanel x:Name="PillContent" Orientation="Horizontal"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
           <Ellipse Width="9" Height="9" VerticalAlignment="Center" Fill="{StaticResource GlowBrush}"/>
-          <TextBlock Text="已接收" Foreground="White" FontSize="12" FontWeight="SemiBold"
+          <TextBlock x:Name="PillText" Text="已接收" Foreground="White" FontSize="12" FontWeight="SemiBold"
                      Margin="7,0,0,0" VerticalAlignment="Center"/>
         </StackPanel>
         <!-- Expanded notice -->
@@ -82,8 +82,11 @@
                        TextTrimming="CharacterEllipsis"/>
             <TextBlock x:Name="SubText" Foreground="#99FFFFFF" FontSize="11" Margin="0,2,0,0"
                        TextTrimming="CharacterEllipsis"/>
-            <Border x:Name="GlowBar" Height="4" Width="0" CornerRadius="2" Margin="0,6,0,0"
-                    HorizontalAlignment="Left" Background="{StaticResource GlowBrush}"/>
+            <Grid Width="238" Height="4" Margin="0,6,0,0" HorizontalAlignment="Left">
+              <Border CornerRadius="2" Background="#33FFFFFF"/>
+              <Border x:Name="GlowBar" Width="0" CornerRadius="2"
+                      HorizontalAlignment="Left" Background="{StaticResource GlowBrush}"/>
+            </Grid>
           </StackPanel>
         </Grid>
 

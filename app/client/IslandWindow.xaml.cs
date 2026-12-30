@@ -14,6 +14,9 @@ public sealed class IslandNotice
     public required string Sub { get; init; }
     public string? PreviewPath { get; init; }
     public bool PreviewIsVideo { get; init; }
+    public string? Id { get; init; }
+    public bool Receiving { get; init; }
+    public double Progress { get; init; } = 1;
     public Action? OnOpen { get; init; }
     public Action? OnCopy { get; init; }
 }
@@ -46,6 +49,21 @@ public static class ReceivedIsland
             if (Pending.Count > 0) Show(Pending.Dequeue());
         };
         _current.Show();
+    }
+
+    /// <summary>Receiving progress: island appears at transfer start and
+    /// updates in place until the done notice replaces it.</summary>
+    public static void ShowProgress(string id, string main, string sub, double progress)
+    {
+        var notice = new IslandNotice { Id = id, Main = main, Sub = sub, Receiving = true, Progress = progress };
+        if (_current is { IsPreviewOpen: true }) return;
+        if (_current is not null) { _current.SetProgress(notice); return; }
+        Show(notice);
+    }
+
+    public static void HideProgress(string id)
+    {
+        if (_current is { IsReceiving: true } && _current.NoticeId == id) _current.DismissIsland();
     }
 
     /// <summary>Settings slider preview: show/move the island live at the given top offset.</summary>
@@ -81,13 +99,16 @@ public partial class IslandWindow : Window
     Rect _work;
     double _scale = 1;
     double _topOffset = 47;
-    bool _previewOpen, _closing, _hover;
+    bool _previewOpen, _closing, _hover, _receiving;
+    public bool IsReceiving => _receiving;
+    public string? NoticeId => _notice.Id;
 
     public bool IsPreviewOpen => _previewOpen;
 
     public IslandWindow(IslandNotice notice)
     {
         _notice = notice;
+        _receiving = notice.Receiving;
         InitializeComponent();
         _timer.Tick += (_, _) => { if (!_hover && !_previewOpen) Dismiss(); };
         Loaded += (_, _) => Present();
@@ -112,8 +133,8 @@ public partial class IslandWindow : Window
         AnimateIsland(NoticeW, NoticeH, 26, 560);
         Fade(PillContent, 0, 180, 140);
         Fade(NoticeContent, 1, 260, 340);
-        AnimateGlowBar();
-        _timer.Start();
+        if (_receiving) SetGlowWidth(_notice.Progress);
+        else { AnimateGlowBar(); _timer.Start(); }
     }
 
     // Island visual top = work top + configured offset (default 47:
@@ -129,15 +150,32 @@ public partial class IslandWindow : Window
 
     public void KeepAliveBriefly()
     {
-        if (_previewOpen || _closing) return;
+        if (_previewOpen || _closing || _receiving) return;
         _timer.Stop();
         _timer.Interval = TimeSpan.FromMilliseconds(1800);
         _timer.Start();
     }
 
+    public void SetProgress(IslandNotice notice)
+    {
+        _notice = notice;
+        _receiving = true;
+        _timer.Stop();
+        ApplyNotice();
+        SetGlowWidth(notice.Progress);
+    }
+
+    void SetGlowWidth(double progress) =>
+        GlowBar.BeginAnimation(WidthProperty,
+            new DoubleAnimation(238 * Math.Clamp(progress, 0, 1), TimeSpan.FromMilliseconds(160))
+            { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+
+    public void DismissIsland() => Dismiss();
+
     public void Replace(IslandNotice notice)
     {
         _notice = notice;
+        _receiving = false;
         ApplyNotice();
         AnimateGlowBar();
         _timer.Stop();
@@ -150,6 +188,7 @@ public partial class IslandWindow : Window
         MainText.Text = _notice.Main;
         SubText.Text = _notice.Sub;
         PreviewName.Text = _notice.Main;
+        PillText.Text = _receiving ? "接收中" : "已接收";
         CopyButton.Visibility = _notice.OnCopy is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
@@ -182,7 +221,7 @@ public partial class IslandWindow : Window
     {
         GlowBar.Width = 0;
         GlowBar.BeginAnimation(WidthProperty,
-            new DoubleAnimation(0, 130, TimeSpan.FromMilliseconds(1500))
+            new DoubleAnimation(0, 238, TimeSpan.FromMilliseconds(1500))
             { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
     }
 
@@ -207,13 +246,13 @@ public partial class IslandWindow : Window
     void Island_MouseLeave(object sender, MouseEventArgs e)
     {
         _hover = false;
-        if (!_previewOpen && !_closing) { _timer.Stop(); _timer.Start(); }
+        if (!_previewOpen && !_closing && !_receiving) { _timer.Stop(); _timer.Start(); }
     }
 
     void Island_MouseDown(object sender, MouseButtonEventArgs e)
     {
         e.Handled = true;
-        if (_closing || _previewOpen) return;
+        if (_closing || _previewOpen || _receiving) return;
         if (_notice.PreviewPath is { } path && File.Exists(path))
             _ = OpenPreviewAsync(path);
         else
