@@ -575,8 +575,7 @@ public sealed partial class App
             if (_sendInfo.Count == 0 && _requests.Count == 0) Service.TransferDone();
             if (built.records.Count == 0)
             {
-                if (!HasForegroundTransferWindow)
-                    ShowReceivedIsland(id, L.F("done.received", from), L.F("done.savedTo", folder), folder, null, null, null, false);
+                ShowReceivedIsland(id, L.F("done.received", from), L.F("done.savedTo", folder), folder, null, null, null, false);
                 return;
             }
             var first = built.records[0];
@@ -584,8 +583,7 @@ public sealed partial class App
             {
                 var linkBody = linkTitle ?? first.Url;
                 var sub = linkTitle is not null ? TransferHistory.ShortUrlLabel(first.Url) : null;
-                if (!HasForegroundTransferWindow)
-                    ShowReceivedIsland(id, linkBody, sub ?? L.F("done.receivedLink", from), folder, first.Id, null, null, true);
+                ShowReceivedIsland(id, linkBody, sub ?? L.F("done.receivedLink", from), folder, first.Id, null, null, true);
                 return;
             }
             if (sortFiles && built.records.Count == 1 && first.Paths.Count > 0)
@@ -597,10 +595,9 @@ public sealed partial class App
             {
                 _recentBatches[id] = built.records.SelectMany(r => r.Paths).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 if (_recentBatches.Count > 24) _recentBatches.Remove(_recentBatches.Keys.First());
-                if (!HasForegroundTransferWindow)
-                    ShowReceivedIsland(id, body, L.F("done.received", from), folder, first.Id, id, null, false);
+                ShowReceivedIsland(id, body, L.F("done.received", from), folder, first.Id, id, null, false);
             }
-            else if (!HasForegroundTransferWindow)
+            else
             {
                 ShowReceivedIsland(id, body, L.F("done.received", from), folder, first.Id, null,
                     first.Paths.FirstOrDefault(), false);
@@ -612,6 +609,7 @@ public sealed partial class App
     void ShowReceivedIsland(string id, string main, string sub, string folder, string? recordId,
                             string? batchId, string? previewPath, bool isLink)
     {
+        EngineLog($"island: showing received notice ({main})");
         var ext = previewPath is null ? "" : Path.GetExtension(previewPath);
         var isVideo = ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase)
                    || ext.Equals(".mov", StringComparison.OrdinalIgnoreCase);
