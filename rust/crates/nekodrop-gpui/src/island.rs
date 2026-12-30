@@ -146,6 +146,7 @@ impl Render for Island {
         let folder = self.state.folder.clone();
         let bar_w = (W - 44.) * self.state.progress.clamp(0., 1.);
         div()
+            .id("island")
             .size_full()
             .relative()
             .overflow_hidden()

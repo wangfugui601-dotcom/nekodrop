@@ -1286,7 +1286,7 @@ new file mode 100644
 index 0000000..ee79fe4
 --- /dev/null
 +++ b/rust/crates/nekodrop-gpui/src/island.rs
-@@ -0,0 +1,208 @@
+@@ -0,0 +1,209 @@
 +// SPDX-License-Identifier: GPL-2.0-only
 +// Dynamic-island receive notice: a top-centre pill that appears while a
 +// transfer is receiving (flowing progress bar + percent), turns into an
@@ -1435,6 +1435,7 @@ index 0000000..ee79fe4
 +        let folder = self.state.folder.clone();
 +        let bar_w = (W - 44.) * self.state.progress.clamp(0., 1.);
 +        div()
++            .id("island")
 +            .size_full()
 +            .relative()
 +            .overflow_hidden()
