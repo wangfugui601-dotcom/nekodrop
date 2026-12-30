@@ -7,13 +7,75 @@
 use super::*;
 use nekodrop_win_shell::chrome;
 
-const W: f32 = 427.;
-const H: f32 = 64.;
+const W: f32 = 460.;
+const H: f32 = 96.;
 
 pub struct Island {
     state: live::IslandState,
     deadline: Option<Instant>,
     hover: bool,
+    thumb_path: String,
+    thumb: Option<std::sync::Arc<RenderImage>>,
+}
+
+fn load_thumb(path: &str) -> Option<std::sync::Arc<RenderImage>> {
+    if path.is_empty() || std::fs::metadata(path).map_or(true, |m| m.len() > 32_000_000) {
+        return None;
+    }
+    let img = image::ImageReader::open(path).ok()?.decode().ok()?;
+    let small = img.thumbnail(160, 160).to_rgba8();
+    let (w, h) = small.dimensions();
+    let mut bits = image::RgbaImage::from_raw(w, h, small.into_raw())?;
+    for px in bits.pixels_mut() {
+        px.0.swap(0, 2); // GPUI wants BGRA
+    }
+    Some(std::sync::Arc::new(RenderImage::new(vec![image::Frame::new(bits)])))
+}
+
+/// Blue progress ring with a stop square while receiving, full ring with a
+/// check when done — the Mac AirDrop notice's right-hand control.
+fn ring(progress: f32, done: bool) -> Div {
+    let (cx, cy, r) = (W - 48., H / 2., 17.);
+    at(cx - 24., cy - 24., 48., 48.).child(
+        canvas(|_, _, _| (), move |b, _, win, _| {
+            let c = b.center();
+            let arc = |from: f32, to: f32, color: Rgba, width: f32, win: &mut Window| {
+                let steps = ((to - from).abs() * 90.).ceil().max(2.) as usize;
+                let mut path = PathBuilder::stroke(px(width));
+                for i in 0..=steps {
+                    let a = -std::f32::consts::FRAC_PI_2
+                        + std::f32::consts::TAU * (from + (to - from) * i as f32 / steps as f32);
+                    let pt = c + point(px(r * a.cos()), px(r * a.sin()));
+                    if i == 0 { path.move_to(pt) } else { path.line_to(pt) }
+                }
+                if let Ok(shape) = path.build() {
+                    win.paint_path(shape, color);
+                }
+            };
+            let mut track = rgb(0x0a84ff);
+            track.a = 0.22;
+            arc(0., 1., track, 3.5, win);
+            arc(0., progress.clamp(0.001, 1.), rgb(0x0a84ff), 3.5, win);
+            if done {
+                let mut path = PathBuilder::stroke(px(2.6));
+                path.move_to(c + point(px(-6.), px(0.5)));
+                path.line_to(c + point(px(-1.8), px(4.8)));
+                path.line_to(c + point(px(6.5), px(-4.5)));
+                if let Ok(shape) = path.build() {
+                    win.paint_path(shape, rgb(0x0a84ff));
+                }
+            } else {
+                win.paint_quad(
+                    fill(
+                        Bounds::new(c - point(px(4.5), px(4.5)), size(px(9.), px(9.))),
+                        rgb(0x0a84ff),
+                    )
+                    .corner_radii(px(2.)),
+                );
+            }
+        })
+        .size_full(),
+    )
 }
 
 /// Mirror the snapshot's island state into the island window: open it on
@@ -31,6 +93,10 @@ pub fn sync(state: &Option<live::IslandState>, cx: &mut App) {
                 if island.state.seq != next.seq || island.state.receiving != next.receiving {
                     island.deadline = (!next.receiving)
                         .then(|| Instant::now() + std::time::Duration::from_millis(3400));
+                }
+                if island.thumb_path != next.thumb {
+                    island.thumb = load_thumb(&next.thumb);
+                    island.thumb_path = next.thumb.clone();
                 }
                 island.state = next;
                 place_top(w, island.state.top_offset);
@@ -123,6 +189,8 @@ fn open(state: live::IslandState, cx: &mut App) {
                 })
                 .detach();
                 Island {
+                    thumb_path: String::new(),
+                    thumb: None,
                     deadline: (!state.receiving)
                         .then(|| Instant::now() + std::time::Duration::from_millis(3400)),
                     state,
@@ -140,20 +208,44 @@ impl Render for Island {
             w.remove_window();
         }
         let receiving = self.state.receiving;
-        let pct = (self.state.progress.clamp(0., 1.) * 100.).round() as i32;
-        let main = self.state.main.clone();
-        let sub = self.state.sub.clone();
+        let dark = skin::style().dark;
+        let (ink, sub_ink) = if dark { (0xf5f6fa, 0xa7adb8) } else { (0x1a1a1c, 0x6e6e73) };
         let folder = self.state.folder.clone();
-        let bar_w = (W - 44.) * self.state.progress.clamp(0., 1.);
+        let detail = if self.state.detail.is_empty() {
+            self.state.main.clone()
+        } else {
+            self.state.detail.clone()
+        };
+        let from = if receiving {
+            format!("来自“{}”", self.state.sender)
+        } else {
+            format!("来自“{}” · 已接收", self.state.sender)
+        };
+        let badge = match self.state.kind.as_str() {
+            "photo" => ("图", 0x30b0c7),
+            "video" => ("影", 0xbf5af2),
+            "audio" => ("音", 0xff375f),
+            "doc" => ("文", 0xff9f0a),
+            "multi" => ("叠", 0x0a84ff),
+            _ => ("档", 0x8e8e93),
+        };
+        let thumb = self.thumb.clone();
+        let _ = material::root(w, cx, true);
+        let mut glass = rgb(if dark { 0x1c1e24 } else { 0xf2f2f7 });
+        glass.a = 0.82;
         div()
             .id("island")
             .size_full()
             .relative()
             .overflow_hidden()
-            .rounded(px(H / 2.))
-            .bg(rgb(0x14161c))
+            .rounded(px(28.))
+            .bg(glass)
             .border_1()
-            .border_color(rgb(0x2c2f38))
+            .border_color({
+                let mut c = rgb(if dark { 0xffffff } else { 0x000000 });
+                c.a = 0.14;
+                c
+            })
             .font_family(ui_face())
             .on_hover(cx.listener(|island, hovered: &bool, _, cx| {
                 island.hover = *hovered;
@@ -166,44 +258,41 @@ impl Render for Island {
                 cx.notify();
             }))
             .child(
-                click(
-                    at(0., 0., W, H),
-                    7,
-                    cx,
-                    move |island: &mut Island, w, _| {
-                        if !island.state.receiving && !folder.is_empty() {
-                            let _ = std::process::Command::new("explorer.exe")
-                                .arg(super::pages::shell_display_path(std::path::Path::new(&folder)))
-                                .spawn();
-                            w.remove_window();
-                        }
-                    },
+                click(at(0., 0., W, H), 7, cx, move |island: &mut Island, w, _| {
+                    if !island.state.receiving && !folder.is_empty() {
+                        let _ = std::process::Command::new("explorer.exe")
+                            .arg(super::pages::shell_display_path(std::path::Path::new(&folder)))
+                            .spawn();
+                        w.remove_window();
+                    }
+                })
+                // Left: thumbnail (done photo) or type tile, with type badge.
+                .child(
+                    at(16., 16., 64., 64.)
+                        .rounded(px(14.))
+                        .overflow_hidden()
+                        .bg(rgb(badge.1))
+                        .when_some(thumb, |d, t| {
+                            d.child(img(t).size_full().object_fit(ObjectFit::Cover))
+                        })
+                        .when(self.thumb.is_none(), |d| {
+                            d.child(strong(center(32., 32., 64., badge.0, 24., 0xffffff)))
+                        }),
                 )
                 .child(
-                    at(18., H / 2. - 5., 10., 10.)
-                        .rounded(px(5.))
-                        .bg(rgb(if receiving { 0xa79bff } else { 0x34d399 })),
+                    at(66., 66., 22., 22.)
+                        .rounded(px(11.))
+                        .bg(rgb(0x0a84ff))
+                        .border_2()
+                        .border_color(rgb(if dark { 0x1c1e24 } else { 0xf2f2f7 }))
+                        .child(strong(center(11., 11., 22., badge.0, 10., 0xffffff))),
                 )
-                .child(strong(txt(38., 22., W - 110., main, 13., 0xf5f6fa)))
-                .child(txt(38., 42., W - 110., sub, 11., 0x9aa0ae))
-                .child(strong(txt(
-                    W - 64.,
-                    H / 2.,
-                    48.,
-                    if receiving {
-                        format!("{pct}%")
-                    } else {
-                        "已接收".to_owned()
-                    },
-                    12.,
-                    0xf5f6fa,
-                )))
-                .child(at(22., H - 9., W - 44., 3.).rounded(px(1.5)).bg(rgb(0x2c2f38)))
-                .child(
-                    at(22., H - 9., bar_w.max(3.), 3.)
-                        .rounded(px(1.5))
-                        .bg(rgb(0xa79bff)),
-                ),
+                // Middle: title / composition / sender.
+                .child(strong(txt(96., 30., W - 190., "隔空投送", 16., ink)))
+                .child(txt(96., 52., W - 190., detail, 13., ink))
+                .child(txt(96., 72., W - 190., from, 12., sub_ink))
+                // Right: progress ring.
+                .child(ring(self.state.progress, !receiving)),
             )
     }
 }

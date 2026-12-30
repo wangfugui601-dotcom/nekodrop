@@ -60,6 +60,10 @@ pub struct IslandState {
     pub receiving: bool,
     pub main: String,
     pub sub: String,
+    pub sender: String,
+    pub detail: String,
+    pub kind: String,
+    pub thumb: String,
     pub progress: f32,
     pub folder: String,
     pub top_offset: f32,
@@ -76,6 +80,35 @@ fn island_clean(text: &str) -> String {
         .collect::<String>()
         .trim()
         .to_owned()
+}
+
+/// Mac-style composition line + thumbnail kind from file names.
+fn island_kind(names: &[String]) -> (String, String) {
+    let kind_of = |n: &str| {
+        let ext = n.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+        match ext.as_str() {
+            "jpg" | "jpeg" | "png" | "heic" | "heif" | "gif" | "webp" | "bmp" => "photo",
+            "mov" | "mp4" | "m4v" | "avi" | "mkv" => "video",
+            "mp3" | "m4a" | "wav" | "aac" | "flac" => "audio",
+            "pdf" | "doc" | "docx" | "txt" | "md" | "pages" => "doc",
+            _ => "file",
+        }
+    };
+    let first = names.first().map(|n| kind_of(n)).unwrap_or("file");
+    let same = names.iter().all(|n| kind_of(n) == first);
+    let n = names.len().max(1);
+    let detail = if !same {
+        format!("{n} 个文件")
+    } else {
+        match first {
+            "photo" => format!("{n} 张照片"),
+            "video" => format!("{n} 个视频"),
+            "audio" => format!("{n} 个音频"),
+            "doc" => format!("{n} 份文稿"),
+            _ => format!("{n} 个文件"),
+        }
+    };
+    (if same { first.into() } else { "multi".into() }, detail)
 }
 
 #[derive(Clone, Default)]
@@ -1040,7 +1073,7 @@ async fn run(
     }
     let mut yielded = std::collections::HashSet::<String>::new();
     let mut beacon_room = beacon_room::BeaconRoom::default();
-    let mut island_who: std::collections::HashMap<String, (String, String)> =
+    let mut island_who: std::collections::HashMap<String, (String, String, String, String)> =
         std::collections::HashMap::new();
     let mut island_seq: u64 = 0;
     let mut air_active = false;
@@ -1754,7 +1787,21 @@ async fn run(
                                     } else {
                                         island_clean(first)
                                     };
-                                    island_who.insert(id.clone(), (sender.clone(), what.clone()));
+                                    let names: Vec<String> = files
+                                        .map(|f| {
+                                            f.iter()
+                                                .filter_map(|x| {
+                                                    x["name"].as_str().or_else(|| x.as_str())
+                                                })
+                                                .map(str::to_owned)
+                                                .collect()
+                                        })
+                                        .unwrap_or_default();
+                                    let (kind, detail) = island_kind(&names);
+                                    island_who.insert(
+                                        id.clone(),
+                                        (sender.clone(), what.clone(), kind.clone(), detail.clone()),
+                                    );
                                     engine_log.enqueue(&format!(
                                         "island: asked id={id} from={sender} what={what} waits={}",
                                         data["waits"].as_bool().unwrap_or(true)
@@ -1766,6 +1813,10 @@ async fn run(
                                             receiving: true,
                                             main: what,
                                             sub: format!("接收中 · {sender}"),
+                                            sender: sender.clone(),
+                                            detail: detail.clone(),
+                                            kind: kind.clone(),
+                                            thumb: String::new(),
                                             progress: 0.,
                                             folder: settings.save_folder.clone(),
                                             top_offset: top,
@@ -1781,10 +1832,12 @@ async fn run(
                                     } else {
                                         0.
                                     };
-                                    let (sender, what) = island_who
+                                    let (sender, what, kind, detail) = island_who
                                         .get(&id)
                                         .cloned()
-                                        .unwrap_or_else(|| ("AirDrop".into(), "文件".into()));
+                                        .unwrap_or_else(|| {
+                                            ("AirDrop".into(), "文件".into(), "file".into(), "1 个文件".into())
+                                        });
                                     if s.island.as_ref().is_none_or(|i| !i.receiving) {
                                         island_seq += 1;
                                         engine_log.enqueue(&format!(
@@ -1796,15 +1849,21 @@ async fn run(
                                         receiving: true,
                                         main: what,
                                         sub: format!("接收中 · {sender}"),
+                                        sender: sender.clone(),
+                                        detail: detail.clone(),
+                                        kind: kind.clone(),
+                                        thumb: String::new(),
                                         progress,
                                         folder: settings.save_folder.clone(),
                                         top_offset: top,
                                     });
                                 }
                                 "stored" => {
-                                    let (sender, what) = island_who
+                                    let (sender, what, kind, detail) = island_who
                                         .remove(&id)
-                                        .unwrap_or_else(|| ("AirDrop".into(), "文件".into()));
+                                        .unwrap_or_else(|| {
+                                            ("AirDrop".into(), "文件".into(), "file".into(), "1 个文件".into())
+                                        });
                                     let names = data["names"].as_array();
                                     let first = names
                                         .and_then(|n| n.first())
@@ -1824,6 +1883,21 @@ async fn run(
                                         receiving: false,
                                         main: main.clone(),
                                         sub: format!("已接收 · {sender} · 点一下打开文件夹"),
+                                        sender: sender.clone(),
+                                        detail: detail.clone(),
+                                        kind: kind.clone(),
+                                        thumb: if kind == "photo" && !first.is_empty() {
+                                            std::path::Path::new(
+                                                data["folder"]
+                                                    .as_str()
+                                                    .unwrap_or(&settings.save_folder),
+                                            )
+                                            .join(first)
+                                            .to_string_lossy()
+                                            .into_owned()
+                                        } else {
+                                            String::new()
+                                        },
                                         progress: 1.,
                                         folder: data["folder"]
                                             .as_str()
