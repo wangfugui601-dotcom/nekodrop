@@ -48,6 +48,10 @@ impl Ui {
                                 ui.glide=Default::default();
                                 ui.thumb_drag=None;
                             }
+                            // Island window mirrors the snapshot from any
+                            // Ui entity (main window may be hidden in tray);
+                            // sync dedupes to a single island window.
+                            island::sync(&state.island, cx);
                             ui.apply(state);
                             if let (Some([a, b]), Some([info, agent])) =
                                 (&ui.prefs.headers, ui.prefs.initial_headers.take())

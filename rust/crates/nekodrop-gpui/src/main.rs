@@ -917,6 +917,7 @@ mod client;
 mod commands;
 mod finder;
 mod input;
+mod island;
 mod live;
 mod mcp;
 mod mode_picture;

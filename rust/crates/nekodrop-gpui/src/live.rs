@@ -53,6 +53,31 @@ struct Desktop {
     staged: Mutex<Vec<String>>,
 }
 
+/// Dynamic-island receive notice state, mirrored into the island window.
+#[derive(Clone, Default, PartialEq)]
+pub struct IslandState {
+    pub seq: u64,
+    pub receiving: bool,
+    pub main: String,
+    pub sub: String,
+    pub progress: f32,
+    pub folder: String,
+    pub top_offset: f32,
+}
+
+/// Sender/file names can carry Apple private-use glyphs and emoji that
+/// render as tofu boxes on the island; strip them.
+fn island_clean(text: &str) -> String {
+    text.chars()
+        .filter(|c| {
+            let n = *c as u32;
+            !c.is_control() && !(0xe000..=0xf8ff).contains(&n) && n < 0x1f000
+        })
+        .collect::<String>()
+        .trim()
+        .to_owned()
+}
+
 #[derive(Clone, Default)]
 pub struct Snapshot {
     pub links: nekodrop_core::linked_devices::Book,
@@ -68,6 +93,7 @@ pub struct Snapshot {
     pub tray_groups: Vec<nekodrop_win_shell::contract::ShellPluginMenuGroup>,
     pub plugin_dialog: Option<Value>,
     pub stored: Option<std::time::Instant>,
+    pub island: Option<IslandState>,
     pub version: u64,
     pub accent: String,
     pub color_mode: String,
@@ -1014,6 +1040,9 @@ async fn run(
     }
     let mut yielded = std::collections::HashSet::<String>::new();
     let mut beacon_room = beacon_room::BeaconRoom::default();
+    let mut island_who: std::collections::HashMap<String, (String, String)> =
+        std::collections::HashMap::new();
+    let mut island_seq: u64 = 0;
     let mut air_active = false;
     let mut mtav1_hold = false;
     let mut requests = tokio::task::JoinSet::new();
@@ -1696,6 +1725,125 @@ async fn run(
                         let data = &v["data"];
                         if data["event"] == "stored" {
                             s.stored = Some(std::time::Instant::now());
+                        }
+                        // Dynamic island: receiving progress from the first
+                        // incoming byte, done notice on stored, gone on lost.
+                        // Every transition logs so a missing island is
+                        // diagnosable from engine.log alone.
+                        {
+                            let ev = data["event"].as_str().unwrap_or("");
+                            let id = data["id"].as_str().unwrap_or("").to_owned();
+                            let top = settings.island_top_offset as f32;
+                            match ev {
+                                "asked" => {
+                                    let sender = island_clean(
+                                        data["sender"].as_str().unwrap_or("AirDrop"),
+                                    );
+                                    let files = data["files"].as_array();
+                                    let first = files
+                                        .and_then(|f| f.first())
+                                        .and_then(|f| {
+                                            f["name"].as_str().or_else(|| f.as_str())
+                                        })
+                                        .unwrap_or("");
+                                    let count = files.map_or(0, |f| f.len());
+                                    let what = if count > 1 {
+                                        format!("{} 等 {} 个文件", island_clean(first), count)
+                                    } else if first.is_empty() {
+                                        "文件".to_owned()
+                                    } else {
+                                        island_clean(first)
+                                    };
+                                    island_who.insert(id.clone(), (sender.clone(), what.clone()));
+                                    engine_log.enqueue(&format!(
+                                        "island: asked id={id} from={sender} what={what} waits={}",
+                                        data["waits"].as_bool().unwrap_or(true)
+                                    ));
+                                    if data["waits"].as_bool() == Some(false) {
+                                        island_seq += 1;
+                                        s.island = Some(IslandState {
+                                            seq: island_seq,
+                                            receiving: true,
+                                            main: what,
+                                            sub: format!("接收中 · {sender}"),
+                                            progress: 0.,
+                                            folder: settings.save_folder.clone(),
+                                            top_offset: top,
+                                        });
+                                        engine_log.enqueue("island: shown receiving (asked)");
+                                    }
+                                }
+                                "incoming" => {
+                                    let done = data["done"].as_f64().unwrap_or(0.);
+                                    let total = data["total"].as_f64().unwrap_or(0.);
+                                    let progress = if total > 0. {
+                                        (done / total).clamp(0., 1.) as f32
+                                    } else {
+                                        0.
+                                    };
+                                    let (sender, what) = island_who
+                                        .get(&id)
+                                        .cloned()
+                                        .unwrap_or_else(|| ("AirDrop".into(), "文件".into()));
+                                    if s.island.as_ref().is_none_or(|i| !i.receiving) {
+                                        island_seq += 1;
+                                        engine_log.enqueue(&format!(
+                                            "island: shown receiving (incoming {done}/{total})"
+                                        ));
+                                    }
+                                    s.island = Some(IslandState {
+                                        seq: island_seq,
+                                        receiving: true,
+                                        main: what,
+                                        sub: format!("接收中 · {sender}"),
+                                        progress,
+                                        folder: settings.save_folder.clone(),
+                                        top_offset: top,
+                                    });
+                                }
+                                "stored" => {
+                                    let (sender, what) = island_who
+                                        .remove(&id)
+                                        .unwrap_or_else(|| ("AirDrop".into(), "文件".into()));
+                                    let names = data["names"].as_array();
+                                    let first = names
+                                        .and_then(|n| n.first())
+                                        .and_then(|n| n.as_str())
+                                        .unwrap_or("");
+                                    let count = names.map_or(0, |n| n.len());
+                                    let main = if count > 1 {
+                                        format!("{} 等 {} 个文件", island_clean(first), count)
+                                    } else if first.is_empty() {
+                                        what
+                                    } else {
+                                        island_clean(first)
+                                    };
+                                    island_seq += 1;
+                                    s.island = Some(IslandState {
+                                        seq: island_seq,
+                                        receiving: false,
+                                        main: main.clone(),
+                                        sub: format!("已接收 · {sender} · 点一下打开文件夹"),
+                                        progress: 1.,
+                                        folder: data["folder"]
+                                            .as_str()
+                                            .unwrap_or(&settings.save_folder)
+                                            .to_owned(),
+                                        top_offset: top,
+                                    });
+                                    engine_log.enqueue(&format!(
+                                        "island: shown done ({main})"
+                                    ));
+                                }
+                                "lost" => {
+                                    island_who.remove(&id);
+                                    if s.island.as_ref().is_some_and(|i| i.receiving) {
+                                        s.island = None;
+                                        engine_log.enqueue("island: hidden (lost)");
+                                    }
+                                }
+                                _ => {}
+                            }
                         }
                         history |= matches!(data["event"].as_str(), Some("stored" | "lost"))
                             || data["event"] == "send"

@@ -144,6 +144,11 @@ pub(super) fn received(
     icon: Option<PathBuf>,
     trusted: bool,
 ) {
+    // The GPUI dynamic island is the received notice now; the old
+    // folder-style Windows toast must not also appear.
+    let _ = (item, token, folder, icon, trusted);
+    return;
+    #[allow(unreachable_code)]
     tokio::spawn(async move {
         let mut result = LinkPreview {
             title: None,
