@@ -49,6 +49,12 @@ public static class ReceivedIsland
             if (Pending.Count > 0) Show(Pending.Dequeue());
         };
         _current.Show();
+        // Re-assert topmost after Show so the island sits above other
+        // topmost bars (e.g. a Mac-style menu bar), without activating.
+        _current.Topmost = false;
+        _current.Topmost = true;
+        App.EngineLog($"island: shown at {_current.Left:0},{_current.Top:0} " +
+                      $"{_current.Width:0}x{_current.Height:0} receiving={notice.Receiving}");
     }
 
     /// <summary>Receiving progress: island appears at transfer start and
@@ -110,12 +116,13 @@ public partial class IslandWindow : Window
         _notice = notice;
         _receiving = notice.Receiving;
         InitializeComponent();
-        _timer.Tick += (_, _) => { if (!_hover && !_previewOpen) Dismiss(); };
-        Loaded += (_, _) => Present();
-    }
-
-    void Present()
-    {
+        // Independent top-level window: never owned by the main window,
+        // so hiding/minimizing/traying Drop cannot hide the island.
+        Owner = null;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        // Position BEFORE Show: sizing/moving only in Loaded left the
+        // first frames at the system default spot (and, with a hidden
+        // main window, could leave it effectively invisible).
         _work = ActiveWorkArea();
         // Adapt to desktop width: expanded island ~1/6 of screen width
         // (2560 -> ~427px, scale ~1.42) instead of a fixed small 300px.
@@ -126,6 +133,12 @@ public partial class IslandWindow : Window
         Left = _work.Left + (_work.Width - Width) / 2;
         try { _topOffset = App.Instance.Settings.IslandTopOffset; } catch (Exception) { }
         ApplyTop();
+        _timer.Tick += (_, _) => { if (!_hover && !_previewOpen) Dismiss(); };
+        Loaded += (_, _) => Present();
+    }
+
+    void Present()
+    {
         ApplyNotice();
         StartGlow();
         // Pill (glow dot + short label) springs open into the notice;
@@ -183,11 +196,18 @@ public partial class IslandWindow : Window
         _timer.Start();
     }
 
+    // Sender names can carry glyphs Windows fonts lack (e.g. the Apple
+    // private-use logo), which render as tofu boxes. Strip private-use,
+    // surrogate-pair (emoji) and control characters for display.
+    static string Clean(string s) => new(s.Where(c =>
+        !char.IsSurrogate(c) && !char.IsControl(c) &&
+        !(c >= '\uE000' && c <= '\uF8FF')).ToArray()).Trim(' ', '·');
+
     void ApplyNotice()
     {
-        MainText.Text = _notice.Main;
-        SubText.Text = _notice.Sub;
-        PreviewName.Text = _notice.Main;
+        MainText.Text = Clean(_notice.Main);
+        SubText.Text = Clean(_notice.Sub);
+        PreviewName.Text = Clean(_notice.Main);
         PillText.Text = _receiving ? "接收中" : "已接收";
         CopyButton.Visibility = _notice.OnCopy is null ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -198,7 +218,10 @@ public partial class IslandWindow : Window
         {
             var cursor = System.Windows.Forms.Cursor.Position;
             var screen = System.Windows.Forms.Screen.FromPoint(cursor);
-            var area = screen.WorkingArea;
+            // Full bounds, not WorkingArea: the island offset is measured
+            // from the physical screen top (below the menu bar), and a
+            // reserved work-area top would double-count that bar.
+            var area = screen.Bounds;
             var dpi = VisualTreeHelper.GetDpi(Application.Current.MainWindow ?? new Window());
             return new Rect(area.Left / dpi.DpiScaleX, area.Top / dpi.DpiScaleY,
                             area.Width / dpi.DpiScaleX, area.Height / dpi.DpiScaleY);
